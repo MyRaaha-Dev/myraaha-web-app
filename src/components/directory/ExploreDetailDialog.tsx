@@ -128,6 +128,7 @@ const ExploreDetailDialog = ({ open, onClose, item, type, onNavigate }: ExploreD
             <RelatedSection title="Related Courses" items={item.related_courses || item.top_courses} targetType="courses" onNavigate={handleTagClick} emoji="💻" />
             <RelatedSection title="Related Countries" items={item.related_countries} targetType="countries" onNavigate={handleTagClick} emoji="🌍" />
 
+            <TagList title="Tools & Certifications" items={item.tools_certifications} />
             <TagList title="Keywords" items={item.keywords} />
 
             {/* Role bundle — career + story + challenge + explore cards from get_role_cards RPC */}
