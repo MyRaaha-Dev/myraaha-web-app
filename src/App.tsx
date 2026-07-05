@@ -86,6 +86,12 @@ import Settings from "./pages/shared/Settings";
 import Notifications from "./pages/shared/Notifications";
 import Leaderboard from "./pages/shared/Leaderboard";
 import RewardCelebrationManager from "@/components/curiositycompass/RewardCelebrationManager";
+import { useActivityTracker } from "@/hooks/useActivityTracker";
+
+const ActivityTracker = () => {
+  useActivityTracker();
+  return null;
+};
 
 const queryClient = new QueryClient();
 
@@ -111,9 +117,9 @@ const AppContent = () => {
       </AnimatePresence>
       <Toaster />
       <Sonner />
-      {/* Global reward popup — fires during onboarding + Compass too,
-          not only inside DashboardLayout. Manager self-gates to authed users. */}
+      {/* Global reward popup + activity tracker — fire outside DashboardLayout too. */}
       <RewardCelebrationManager />
+      <ActivityTracker />
       <Routes>
         <Route element={<div className="myraaha-landing-site"><Outlet /></div>}>
           <Route path="/" element={<MyRaahaLanding />} />
