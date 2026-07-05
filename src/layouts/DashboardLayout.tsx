@@ -125,6 +125,23 @@ const DashboardLayout = () => {
     }
   }, [location.pathname, location.search]);
 
+  // If the user lands on the raw /dashboard, try to jump to their last saved route.
+  useEffect(() => {
+    if (location.pathname !== "/dashboard") return;
+    let cancelled = false;
+    (async () => {
+      const mod = await import("@/lib/activityRestore");
+      const state = await mod.fetchLastActivity();
+      if (cancelled || !state) return;
+      if (state.route && state.route !== "/dashboard" && state.route.startsWith("/dashboard/")) {
+        navigate(state.route, { replace: true });
+        mod.broadcastRestoreContext(state);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Default to career view when no intent is set yet — prevents empty sidebar.
   const intent = profile?.active_intent || "career";
   const isCareer = intent === "career";
