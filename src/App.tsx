@@ -117,7 +117,7 @@ const AppContent = () => {
       </AnimatePresence>
       <Toaster />
       <Sonner />
-      {/* Global reward popup — fires during onboarding + Compass too,
+      {/* Global reward popup + activity tracker — fire outside DashboardLayout too. */}
       <RewardCelebrationManager />
       <ActivityTracker />
       <Routes>
