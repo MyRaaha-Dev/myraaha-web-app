@@ -118,8 +118,8 @@ const AppContent = () => {
       <Toaster />
       <Sonner />
       {/* Global reward popup — fires during onboarding + Compass too,
-          not only inside DashboardLayout. Manager self-gates to authed users. */}
       <RewardCelebrationManager />
+      <ActivityTracker />
       <Routes>
         <Route element={<div className="myraaha-landing-site"><Outlet /></div>}>
           <Route path="/" element={<MyRaahaLanding />} />
