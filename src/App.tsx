@@ -86,6 +86,12 @@ import Settings from "./pages/shared/Settings";
 import Notifications from "./pages/shared/Notifications";
 import Leaderboard from "./pages/shared/Leaderboard";
 import RewardCelebrationManager from "@/components/curiositycompass/RewardCelebrationManager";
+import { useActivityTracker } from "@/hooks/useActivityTracker";
+
+const ActivityTracker = () => {
+  useActivityTracker();
+  return null;
+};
 
 const queryClient = new QueryClient();
 
