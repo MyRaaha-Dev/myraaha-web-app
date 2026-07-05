@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ExternalLink, ArrowRight, Users, Bot, Map } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import RoleCardsBundle from "@/components/career/RoleCardsBundle";
 
 interface ExploreDetailDialogProps {
   open: boolean;
