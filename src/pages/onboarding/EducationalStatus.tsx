@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -179,7 +179,7 @@ const EducationalStatus = () => {
     return "";
   };
 
-  const handleMarkForReview = () => {
+  const handleMarkForReview = async () => {
     const key = getCurrentQuestionKey();
     if (!key) return;
 
@@ -195,6 +195,34 @@ const EducationalStatus = () => {
     }
     localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(nextMarked));
     setMarkedKeys(nextMarked);
+
+    // Persist to backend
+    if (user && user.id !== "00000000-0000-0000-0000-000000000000") {
+      try {
+        if (isAlreadyMarked) {
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("question_key", key);
+        } else {
+          const sectionMatch = key.match(/^([a-z]+)-q(\d+)$/);
+          const sectionMap: Record<string, number> = {
+            discovery: 1, performance: 2, psychographics: 3, everything: 4,
+          };
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .upsert({
+              user_id: user.id,
+              question_key: key,
+              section_id: sectionMatch ? (sectionMap[sectionMatch[1]] ?? 0) : 0,
+              question_number: sectionMatch ? parseInt(sectionMatch[2], 10) : null,
+            }, { onConflict: "user_id,question_key" });
+        }
+      } catch (e) {
+        console.error("Failed to sync review mark", e);
+      }
+    }
   };
 
   // 1. Status
@@ -215,6 +243,32 @@ const EducationalStatus = () => {
   const [favSubjects, setFavSubjects] = useState<string[]>([""]);
   const [showFavSubjects, setShowFavSubjects] = useState(false);
   const [hardSubjects] = useState<string[]>([]);
+
+  // Hydrate missed/fav subjects and review marks from backend
+  useEffect(() => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    (async () => {
+      try {
+        const [missedRes, favRes, marksRes] = await Promise.all([
+          (supabase as any).from("user_missed_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_favorite_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_onboarding_review_marks").select("question_key").eq("user_id", user.id),
+        ]);
+        if (missedRes.data?.length) setMissedSubjectEntries(missedRes.data.map((r: any) => r.subject_name));
+        if (favRes.data?.length) setFavSubjects(favRes.data.map((r: any) => r.subject_name));
+        if (marksRes.data?.length) {
+          const dbKeys = marksRes.data.map((r: any) => r.question_key);
+          const localKeys = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+          const merged = Array.from(new Set([...localKeys, ...dbKeys]));
+          setMarkedKeys(merged);
+          localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
+        }
+      } catch (e) {
+        console.error("Failed to hydrate onboarding data", e);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
   // 4. Skills
   const [skills, setSkills] = useState<SkillItem[]>([{ name: "", confidence: "" }]);
   // 5. Certifications
@@ -360,7 +414,7 @@ const EducationalStatus = () => {
         curious_careers: curious.trim() || null,
       }, { onConflict: "user_id" });
 
-      // Subjects — wipe + insert (from new subjectEntries and missedSubjectEntries states)
+      // Current subjects only (missed/fav now live in dedicated tables)
       await (supabase as any).from("user_subjects").delete().eq("user_id", user.id);
       const subjectRows = [
         ...subjectEntries.filter(s => s.name.trim()).map(s => ({
@@ -368,15 +422,26 @@ const EducationalStatus = () => {
           subject_name: `${s.name.trim()}|${s.gradeType}|${s.score.trim()}`,
           relation: "current",
         })),
-        ...missedSubjectEntries.filter(s => s.trim()).map(s => ({
-          user_id: user.id,
-          subject_name: `${s.trim()}|wanted_but_couldnt`,
-          relation: "current",
-        })),
-        ...favSubjects.filter(s => s.trim()).map(s => ({ user_id: user.id, subject_name: s.trim(), relation: "favorite" })),
         ...hardSubjects.map(s => ({ user_id: user.id, subject_name: s, relation: "difficult" })),
       ];
       if (subjectRows.length) await (supabase as any).from("user_subjects").insert(subjectRows);
+
+      // Missed subjects — dedicated table
+      await (supabase as any).from("user_missed_subjects").delete().eq("user_id", user.id);
+      const missedRows = missedSubjectEntries
+        .map((s, i) => ({ raw: s.trim(), position: i }))
+        .filter(x => x.raw.length > 0)
+        .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+      if (missedRows.length) await (supabase as any).from("user_missed_subjects").insert(missedRows);
+
+      // Favorite subjects — dedicated table
+      await (supabase as any).from("user_favorite_subjects").delete().eq("user_id", user.id);
+      const favRows = favSubjects
+        .map((s, i) => ({ raw: s.trim(), position: i }))
+        .filter(x => x.raw.length > 0)
+        .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+      if (favRows.length) await (supabase as any).from("user_favorite_subjects").insert(favRows);
+
 
       // Skills
       await (supabase as any).from("user_skills_profile").delete().eq("user_id", user.id);
