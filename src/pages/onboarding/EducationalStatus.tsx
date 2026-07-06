@@ -243,6 +243,32 @@ const EducationalStatus = () => {
   const [favSubjects, setFavSubjects] = useState<string[]>([""]);
   const [showFavSubjects, setShowFavSubjects] = useState(false);
   const [hardSubjects] = useState<string[]>([]);
+
+  // Hydrate missed/fav subjects and review marks from backend
+  useEffect(() => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    (async () => {
+      try {
+        const [missedRes, favRes, marksRes] = await Promise.all([
+          (supabase as any).from("user_missed_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_favorite_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_onboarding_review_marks").select("question_key").eq("user_id", user.id),
+        ]);
+        if (missedRes.data?.length) setMissedSubjectEntries(missedRes.data.map((r: any) => r.subject_name));
+        if (favRes.data?.length) setFavSubjects(favRes.data.map((r: any) => r.subject_name));
+        if (marksRes.data?.length) {
+          const dbKeys = marksRes.data.map((r: any) => r.question_key);
+          const localKeys = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+          const merged = Array.from(new Set([...localKeys, ...dbKeys]));
+          setMarkedKeys(merged);
+          localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
+        }
+      } catch (e) {
+        console.error("Failed to hydrate onboarding data", e);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
   // 4. Skills
   const [skills, setSkills] = useState<SkillItem[]>([{ name: "", confidence: "" }]);
   // 5. Certifications
