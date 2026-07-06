@@ -47,17 +47,35 @@ export default function QuestionsPreview() {
 
   // Load review list and fetch DB status
   useEffect(() => {
+  useEffect(() => {
+    let localKeys: string[] = [];
     try {
       const stored = localStorage.getItem("myraaha_onboarding_marked");
-      if (stored) {
-        setMarkedKeys(JSON.parse(stored));
-      }
+      if (stored) localKeys = JSON.parse(stored);
     } catch (e) {
       console.error(e);
     }
+    setMarkedKeys(localKeys);
 
-    async function fetchData() {
-      if (!user) return;
+    // Merge with backend marks
+    if (user && user.id !== "00000000-0000-0000-0000-000000000000") {
+      (async () => {
+        try {
+          const { data } = await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .select("question_key")
+            .eq("user_id", user.id);
+          if (data?.length) {
+            const dbKeys: string[] = data.map((r: any) => r.question_key);
+            const merged = Array.from(new Set([...localKeys, ...dbKeys]));
+            setMarkedKeys(merged);
+            localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
+          }
+        } catch (e) {
+          console.error("Failed to load review marks", e);
+        }
+      })();
+    }
       try {
         const [eduRes, subjRes, skillRes, certRes, expRes] = await Promise.all([
           supabase.from("user_education_status").select("*").eq("user_id", user.id).maybeSingle(),
