@@ -1,3 +1,16 @@
+/**
+ * SplashScreen — Web beacon-splash controller (React DOM bridge).
+ *
+ * This component operates the static HTML splash shell baked into index.html
+ * (the animated beacon / progress-bar splash screen) for the WEB app only.
+ *
+ * On the MOBILE APK (Capacitor native), the web beacon splash is bypassed
+ * entirely: App.tsx detects `Capacitor.isNativePlatform()` and skips
+ * rendering this component, routing directly to /welcome (MobileWelcome).
+ *
+ * The original version of this file (beacon animation + progress bar logic) is
+ * archived at:  src/_archived/splash/SplashScreen_beacon_v1.tsx
+ */
 import React, { useEffect } from "react";
 
 interface SplashScreenProps {
@@ -38,7 +51,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete, isAppRea
       }
     }
 
-    const minDisplayTime = 5600; // 5.6s to allow CSS sequential pop-outs to complete (0.3s logo + 4.2s delay + 1.2s anim)
+    const minDisplayTime = 3000; // 3.0s to allow entrance animations and initial loading progress to complete
     
     // Performance navigation timing to check total page load time since index.html was initialized
     const pageLoadStartTime = (window.performance && window.performance.timing)
@@ -90,7 +103,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete, isAppRea
           onComplete();
         }, 500);
 
-        return;
+        return () => clearTimeout(timeout);
       }
 
       // Phase 1: Rapidly move to 75%

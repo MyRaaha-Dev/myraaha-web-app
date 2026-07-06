@@ -96,11 +96,29 @@ export const useAssessmentRewards = () => {
     fetchAll();
   }, [fetchAll]);
 
-  // Real-time pending unlocks subscription
+  // Real-time pending unlocks subscription.
+  //
+  // Channel name strategy: crypto.randomUUID() generated fresh INSIDE the effect
+  // body on every mount. This is the only approach that survives all three
+  // failure modes simultaneously:
+  //
+  //   1. React Strict Mode — double-mount fires the effect twice; each gets a
+  //      different UUID so Supabase never returns a cached SUBSCRIBED object.
+  //
+  //   2. Vite HMR — the supabase client is a singleton that outlives module
+  //      reloads. A ref-counter resets to 0 after HMR, but the old channel
+  //      with suffix "-1" is still SUBSCRIBED in Supabase's registry. A fresh
+  //      UUID avoids that collision entirely.
+  //
+  //   3. Rapid user-change re-subscriptions — each effect run is independent
+  //      and self-contained; cleanup removes exactly the channel it created.
   useEffect(() => {
     if (!user) return;
+
+    const channelName = `reward-unlocks-${user.id}-${crypto.randomUUID()}`;
+
     const channel = supabase
-      .channel(`reward-unlocks-${user.id}`)
+      .channel(channelName)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "reward_unlock_events", filter: `user_id=eq.${user.id}` },
@@ -111,17 +129,20 @@ export const useAssessmentRewards = () => {
             return;
           }
           setPendingUnlocks((prev) => {
-            // Race-guard: if this id is currently being acknowledged, don't re-add it.
             if (ackInFlightRef.current.has(nextEvent.id)) return prev;
             return [nextEvent, ...prev.filter((e) => e.id !== nextEvent.id)];
           });
         }
       )
       .subscribe();
+
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, fetchAll]);
+  // fetchAll is stable within a user session (memoised on `user`).
+  // Including it would cause needless re-subscriptions on every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   /** Update progress and auto-unlock crossed milestones */
   const updateProgress = useCallback(

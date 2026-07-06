@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import SplashScreen from "@/components/shared/SplashScreen";
+import MobileWelcome from "./pages/MobileWelcome";
+import { Capacitor } from "@capacitor/core";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -29,12 +31,16 @@ import RoleDetails from "./pages/career/RoleDetails";
 import NotFound from "./pages/NotFound";
 import IntroSlides from "./pages/IntroSlides";
 import Auth from "./pages/Auth";
+import VerifyEmail from "./pages/VerifyEmail";
+import RegisterPhone from "./pages/RegisterPhone";
+import VerifyPhone from "./pages/VerifyPhone";
 import GuestEntry from "./pages/GuestEntry";
 import Welcome from "./pages/onboarding/Welcome";
 import UserTypeSelection from "./pages/onboarding/UserTypeSelection";
 import ConsentStep from "./pages/onboarding/ConsentStep";
 import JourneyDiscovery from "./pages/onboarding/JourneyDiscovery";
 import EducationalStatus from "./pages/onboarding/EducationalStatus";
+import QuestionsPreview from "./pages/onboarding/QuestionsPreview";
 import IntentSelection from "./pages/onboarding/IntentSelection";
 import GuidedOnboarding from "./pages/onboarding/GuidedOnboarding";
 import ResetPassword from "./pages/ResetPassword";
@@ -93,10 +99,17 @@ const ActivityTracker = () => {
   return null;
 };
 
+// Detect once at module-level — avoids per-render cost
+const IS_NATIVE = Capacitor.isNativePlatform();
+
 const queryClient = new QueryClient();
 
 const AppContent = () => {
+  // On the native mobile APK the web beacon splash is skipped entirely;
+  // the Android native splash drawable handles that role, and MobileWelcome
+  // serves as the first in-app branded screen.
   const [showSplash, setShowSplash] = useState(() => {
+    if (IS_NATIVE) return false; // ← skip beacon splash on APK
     return !window.location.pathname.startsWith("/dashboard");
   });
   const { isReady } = useAuth();
@@ -104,7 +117,8 @@ const AppContent = () => {
   return (
     <>
       <AnimatePresence mode="wait">
-        {showSplash && (
+        {/* Web-only beacon splash — not rendered on native APK */}
+        {!IS_NATIVE && showSplash && (
           <motion.div
             key="splash-screen"
             exit={{ opacity: 0, scale: 1.05 }}
@@ -122,7 +136,10 @@ const AppContent = () => {
       <ActivityTracker />
       <Routes>
         <Route element={<div className="myraaha-landing-site"><Outlet /></div>}>
-          <Route path="/" element={<MyRaahaLanding />} />
+            <Route
+              path="/"
+              element={IS_NATIVE ? <Navigate to="/welcome" replace /> : <MyRaahaLanding />}
+            />
           {/* Landing site */}
           <Route path="/about" element={<MyRaahaAbout />} />
           <Route path="/services" element={<MyRaahaServices />} />
@@ -146,8 +163,17 @@ const AppContent = () => {
         
         {/* Old routes archived */}
         <Route element={<div className="myraaha-app"><Outlet /></div>}>
+          {/*
+           * /welcome — Pre-intro branded screen (walker-on-purple-path image).
+           * WEB   : accessible at /welcome as pre-intro entry point.
+           * MOBILE: first in-app screen every time the APK opens (/ → /welcome).
+           */}
+          <Route path="/welcome" element={<MobileWelcome />} />
           <Route path="/intro" element={<IntroSlides />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/register-phone" element={<RegisterPhone />} />
+          <Route path="/verify-phone" element={<VerifyPhone />} />
           <Route path="/guest" element={<GuestEntry />} />
           {/* Legacy OTP deep links are archived and safely returned to auth. */}
           <Route path="/verify-otp" element={<Navigate to="/auth" replace />} />
@@ -157,6 +183,7 @@ const AppContent = () => {
           <Route path="/onboarding/intent" element={<ProtectedRoute><IntentSelection /></ProtectedRoute>} />
           <Route path="/onboarding/guided" element={<ProtectedRoute><GuidedOnboarding /></ProtectedRoute>} />
           <Route path="/onboarding/educational-status" element={<ProtectedRoute><EducationalStatus /></ProtectedRoute>} />
+          <Route path="/onboarding/preview" element={<ProtectedRoute><QuestionsPreview /></ProtectedRoute>} />
           <Route path="/onboarding/consent" element={<ProtectedRoute><ConsentStep /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
             <Route index element={<Dashboard />} />

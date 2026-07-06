@@ -81,6 +81,12 @@ const IntroSlides = () => {
   const slide = slides[current];
   const PillIcon = slide.pillIcon;
 
+  const getButtonText = () => {
+    if (current === 0) return "Let's Build Clarity";
+    if (current === 2) return "GET GUIDED AT YOUR PACE";
+    return "Next";
+  };
+
   const handleNext = () => {
     if (current < slides.length - 1) setCurrent(current + 1);
     else navigate(targetAuth);
@@ -100,7 +106,7 @@ const IntroSlides = () => {
       />
 
       {/* Header */}
-      <header className="relative z-10 flex items-center justify-between px-5 sm:px-8 lg:px-14 pt-5 sm:pt-6">
+      <header className="relative z-10 flex items-center justify-between px-5 sm:px-8 lg:px-14 pt-2 sm:pt-3">
         <Logo to={null} size="sm" />
 
         <button
@@ -112,7 +118,7 @@ const IntroSlides = () => {
       </header>
 
       {/* Main */}
-      <main className="relative z-10 flex-1 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-14 pt-4 sm:pt-10 lg:pt-14 pb-6 flex items-center">
+      <main className="relative z-10 flex-1 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-14 pt-0 pb-6 flex items-center">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Illustration card */}
           <div className="order-1 lg:order-2 lg:col-span-6">
@@ -123,13 +129,13 @@ const IntroSlides = () => {
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 exit={{ opacity: 0, scale: 0.94, rotate: 2 }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="relative mx-auto w-full max-w-xs sm:max-w-lg lg:max-w-none"
+                className="relative mx-auto w-full max-w-[340px] sm:max-w-[480px] lg:max-w-[520px]"
               >
                 {/* Yellow card behind */}
                 <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-[2rem] bg-accent" />
                 {/* Main image card */}
                 <div className="relative rounded-[2rem] bg-background border-2 border-primary/10 shadow-card overflow-hidden">
-                  <div className="aspect-[4/3] sm:aspect-square lg:aspect-square flex items-center justify-center bg-gradient-to-br from-accent/30 to-background p-4 sm:p-10">
+                  <div className="aspect-[4/3] sm:aspect-square lg:aspect-square flex items-center justify-center bg-gradient-to-br from-accent/30 to-background p-1 sm:p-2">
                     <img
                       src={slide.image}
                       alt=""
@@ -139,21 +145,6 @@ const IntroSlides = () => {
                     />
                   </div>
                 </div>
-
-                {/* Floating decor pills */}
-                {slide.decor.map((d, i) => (
-                  <motion.div
-                    key={`${current}-${i}`}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 + i * 0.1, duration: 0.4 }}
-                    className={`absolute ${
-                      i === 0 ? "-top-3 -left-3 sm:-top-4 sm:-left-4" : "-bottom-3 -right-3 sm:-bottom-4 sm:-right-4"
-                    } ${d.color} rounded-2xl px-3 py-2 sm:px-4 sm:py-3 shadow-soft text-xl sm:text-2xl rotate-[-6deg]`}
-                  >
-                    {d.emoji}
-                  </motion.div>
-                ))}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -168,11 +159,7 @@ const IntroSlides = () => {
                 exit={{ opacity: 0, y: -16 }}
                 transition={{ duration: 0.4 }}
               >
-                <span className="pill-chip mb-4 sm:mb-5">
-                  <Sparkles className="w-3 h-3" />
-                  {slide.eyebrow}
-                </span>
-                <h1 className="font-display text-primary text-[2rem] leading-[1.1] sm:text-5xl md:text-6xl lg:text-[4.5rem] xl:text-[5rem] tracking-tight mb-3 sm:mb-6">
+                <h1 className="font-display text-primary text-[2rem] leading-[1.1] sm:text-5xl md:text-6xl lg:text-[4.2rem] xl:text-[4.6rem] tracking-tight mb-3 sm:mb-6">
                   {slide.title}
                 </h1>
                 <p
@@ -192,27 +179,28 @@ const IntroSlides = () => {
 
             {/* Footer controls */}
             <div className="flex items-center justify-between gap-4 pt-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {slides.map((_, i) => (
                   <button
                     key={i}
                     onClick={() => setCurrent(i)}
                     aria-label={`Go to slide ${i + 1}`}
-                    className={`h-2.5 rounded-full transition-all duration-300 ${
-                      i === current ? "bg-primary w-8" : "bg-primary/20 w-2.5 hover:bg-primary/40"
+                    className={`w-5 h-5 rounded-full flex items-center justify-center font-body text-[10px] font-bold transition-all duration-300 ${
+                      i === current
+                        ? "bg-primary text-white"
+                        : "bg-primary/10 text-primary hover:bg-primary/20"
                     }`}
-                  />
+                  >
+                    {i + 1}
+                  </button>
                 ))}
-                <span className="ml-3 font-body text-xs text-muted-foreground">
-                  {current + 1} / {slides.length}
-                </span>
               </div>
 
               <button
                 onClick={handleNext}
                 className="group inline-flex items-center gap-2 bg-primary text-accent rounded-full px-5 sm:px-6 py-3 sm:py-3.5 font-body text-sm sm:text-base font-medium shadow-accent hover:shadow-card transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
-                {current === slides.length - 1 ? "Get started" : "Next"}
+                {getButtonText()}
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               </button>
             </div>
