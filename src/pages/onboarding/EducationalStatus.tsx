@@ -179,7 +179,7 @@ const EducationalStatus = () => {
     return "";
   };
 
-  const handleMarkForReview = () => {
+  const handleMarkForReview = async () => {
     const key = getCurrentQuestionKey();
     if (!key) return;
 
@@ -195,6 +195,34 @@ const EducationalStatus = () => {
     }
     localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(nextMarked));
     setMarkedKeys(nextMarked);
+
+    // Persist to backend
+    if (user && user.id !== "00000000-0000-0000-0000-000000000000") {
+      try {
+        if (isAlreadyMarked) {
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("question_key", key);
+        } else {
+          const sectionMatch = key.match(/^([a-z]+)-q(\d+)$/);
+          const sectionMap: Record<string, number> = {
+            discovery: 1, performance: 2, psychographics: 3, everything: 4,
+          };
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .upsert({
+              user_id: user.id,
+              question_key: key,
+              section_id: sectionMatch ? (sectionMap[sectionMatch[1]] ?? 0) : 0,
+              question_number: sectionMatch ? parseInt(sectionMatch[2], 10) : null,
+            }, { onConflict: "user_id,question_key" });
+        }
+      } catch (e) {
+        console.error("Failed to sync review mark", e);
+      }
+    }
   };
 
   // 1. Status
