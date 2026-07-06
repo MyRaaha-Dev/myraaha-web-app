@@ -16,7 +16,6 @@ import Logo from "@/components/Logo";
 // Paths surfaced as the mobile bottom navbar — also kept in the side nav on desktop.
 const CAREER_BOTTOM_NAV_PATHS = new Set([
   "/dashboard/curiosity-compass",
-  "/dashboard/roadmap",
   "/dashboard/explore",
   "/dashboard/project-playground",
   "/dashboard/job-matching",
@@ -36,7 +35,6 @@ const ENTREP_BOTTOM_NAV_PATHS = new Set([
 
 const careerMobileBottomNav = [
   { label: "Compass", icon: Compass, path: "/dashboard/curiosity-compass" },
-  { label: "Roadmap", icon: Map, path: "/dashboard/roadmap" },
   { label: "Explore", icon: Sparkles, path: "/dashboard/explore" },
   { label: "Projects", icon: FolderKanban, path: "/dashboard/project-playground" },
   { label: "Jobs", icon: Briefcase, path: "/dashboard/job-matching" },
@@ -57,9 +55,12 @@ const entrepMobileBottomNav = [
 const careerNav = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", color: "blue" },
   { label: "Curiosity Compass", icon: Compass, path: "/dashboard/curiosity-compass", color: "blue" },
+<<<<<<< Updated upstream
   { label: "Career Navigator", icon: Navigation, path: "/dashboard/career-navigator", color: "indigo" },
   { label: "AI Roadmap", icon: Map, path: "/dashboard/roadmap", color: "indigo" },
   { label: "CareerMap", icon: Navigation, path: "/dashboard/careermap", color: "blue" },
+=======
+>>>>>>> Stashed changes
   { label: "SelfGraph™", icon: Brain, path: "/dashboard/selfgraph", color: "terracotta" },
   { label: "SkillStacker", icon: Zap, path: "/dashboard/skill-stacker", color: "blue" },
   { label: "Content Library", icon: BookOpen, path: "/dashboard/content-library", color: "indigo" },
