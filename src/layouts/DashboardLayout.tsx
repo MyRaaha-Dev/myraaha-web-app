@@ -55,12 +55,9 @@ const entrepMobileBottomNav = [
 const careerNav = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", color: "blue" },
   { label: "Curiosity Compass", icon: Compass, path: "/dashboard/curiosity-compass", color: "blue" },
-<<<<<<< Updated upstream
   { label: "Career Navigator", icon: Navigation, path: "/dashboard/career-navigator", color: "indigo" },
   { label: "AI Roadmap", icon: Map, path: "/dashboard/roadmap", color: "indigo" },
   { label: "CareerMap", icon: Navigation, path: "/dashboard/careermap", color: "blue" },
-=======
->>>>>>> Stashed changes
   { label: "SelfGraph™", icon: Brain, path: "/dashboard/selfgraph", color: "terracotta" },
   { label: "SkillStacker", icon: Zap, path: "/dashboard/skill-stacker", color: "blue" },
   { label: "Content Library", icon: BookOpen, path: "/dashboard/content-library", color: "indigo" },

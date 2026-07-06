@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -137,15 +137,32 @@ const SectionHeader = ({ icon: Icon, title, subtitle }: any) => (
 
 const SECTION_LABELS = [
   "Academic Status", "Stream / Course", "Subjects", "Skills",
-  "Certifications", "Experiences", "Goals", "Future Interests",
+  "Certifications", "Experiences", "Goals",
 ];
 
 // ─── Main component ──────────────────────────────────────────────────────
+// Onboarding Educational Status flow
 const EducationalStatus = () => {
   const { user, updateProfile } = useAuth();
   const navigate = useNavigate();
-  const [showSkillsIntro, setShowSkillsIntro] = useState(false);
-  const [showExperienceIntro, setShowExperienceIntro] = useState(false);
+  const { sectionName } = useParams<{ sectionName?: string }>();
+  const activeStep = sectionName || "intro";
+
+  const showIntro = activeStep === "intro";
+  const showMissedSubjects = activeStep === "missed-subjects";
+  const showFavSubjects = activeStep === "favorite-subjects";
+  const showSkillsIntro = activeStep === "skills-intro";
+  const showExperienceIntro = activeStep === "experience-intro";
+
+  let section = 0;
+  if (activeStep === "status") section = 0;
+  else if (activeStep === "stream") section = 1;
+  else if (activeStep === "subjects" || activeStep === "missed-subjects" || activeStep === "favorite-subjects") section = 2;
+  else if (activeStep === "skills-intro" || activeStep === "skills") section = 3;
+  else if (activeStep === "certifications") section = 4;
+  else if (activeStep === "experience-intro" || activeStep === "experience") section = 5;
+  else if (activeStep === "help-needed") section = 6;
+
   const [skippedExperiences, setSkippedExperiences] = useState(false);
   const [customExperiences, setCustomExperiences] = useState<CustomExperienceItem[]>([
     { title: "", category: "", domain: "", startDate: "", endDate: "", description: "" }
@@ -153,10 +170,6 @@ const EducationalStatus = () => {
   const [certCourses, setCertCourses] = useState<CertCourseItem[]>([
     { title: "", category: "", domain: "", startDate: "", endDate: "", learnings: "" }
   ]);
-  const location = useLocation();
-  const initialSection = (location.state as { section?: number })?.section ?? null;
-  const [showIntro, setShowIntro] = useState(initialSection === null);
-  const [section, setSection] = useState(initialSection ?? 0);
   const [submitting, setSubmitting] = useState(false);
 
   const [markedKeys, setMarkedKeys] = useState<string[]>(() => {
@@ -238,37 +251,10 @@ const EducationalStatus = () => {
     { name: "", gradeType: "", score: "" }
   ]);
   // Missed subjects state
-  const [showMissedSubjects, setShowMissedSubjects] = useState(false);
   const [missedSubjectEntries, setMissedSubjectEntries] = useState<string[]>([""]);
   const [favSubjects, setFavSubjects] = useState<string[]>([""]);
-  const [showFavSubjects, setShowFavSubjects] = useState(false);
   const [hardSubjects] = useState<string[]>([]);
 
-  // Hydrate missed/fav subjects and review marks from backend
-  useEffect(() => {
-    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
-    (async () => {
-      try {
-        const [missedRes, favRes, marksRes] = await Promise.all([
-          (supabase as any).from("user_missed_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
-          (supabase as any).from("user_favorite_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
-          (supabase as any).from("user_onboarding_review_marks").select("question_key").eq("user_id", user.id),
-        ]);
-        if (missedRes.data?.length) setMissedSubjectEntries(missedRes.data.map((r: any) => r.subject_name));
-        if (favRes.data?.length) setFavSubjects(favRes.data.map((r: any) => r.subject_name));
-        if (marksRes.data?.length) {
-          const dbKeys = marksRes.data.map((r: any) => r.question_key);
-          const localKeys = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
-          const merged = Array.from(new Set([...localKeys, ...dbKeys]));
-          setMarkedKeys(merged);
-          localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
-        }
-      } catch (e) {
-        console.error("Failed to hydrate onboarding data", e);
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
   // 4. Skills
   const [skills, setSkills] = useState<SkillItem[]>([{ name: "", confidence: "" }]);
   // 5. Certifications
@@ -293,6 +279,129 @@ const EducationalStatus = () => {
   // Subjects screen: which inline dropdown is open (e.g. "0-name", "1-grade")
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
+  // Hydrate all education status, subjects, skills, certs, experiences, missed/fav subjects and review marks from backend
+  useEffect(() => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    (async () => {
+      try {
+        const [
+          eduStatusRes,
+          subjectsRes,
+          skillsRes,
+          certsRes,
+          projectsRes,
+          activitiesRes,
+          leadershipRes,
+          missedRes,
+          favRes,
+          marksRes
+        ] = await Promise.all([
+          (supabase as any).from("user_education_status").select("*").eq("user_id", user.id).maybeSingle(),
+          (supabase as any).from("user_subjects").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_skills_profile").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_certifications").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_projects_profile").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_activities").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_leadership").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_missed_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_favorite_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_onboarding_review_marks").select("question_key").eq("user_id", user.id),
+        ]);
+
+        if (eduStatusRes.data) {
+          const d = eduStatusRes.data;
+          if (d.educational_status) setStatus(d.educational_status);
+          if (d.institution_name) setInstitution(d.institution_name);
+          if (d.board_or_university_type) setBoardType(d.board_or_university_type);
+          if (d.stream) setStream(d.stream);
+          if (d.course_program) setCourse(d.course_program);
+          if (d.year_of_study) setYear(d.year_of_study);
+          if (d.prepping_for) setPreparing(d.prepping_for);
+          if (d.looking_for_help) setHelpWith(d.looking_for_help);
+          if (d.career_domains) setDomains(d.career_domains);
+          if (d.curious_careers) setCurious(d.curious_careers);
+        }
+
+        if (subjectsRes.data?.length) {
+          const loaded = subjectsRes.data
+            .filter((r: any) => r.relation === "current")
+            .map((r: any) => {
+              const parts = r.subject_name.split("|");
+              return {
+                name: parts[0] || "",
+                gradeType: parts[1] || "",
+                score: parts[2] || ""
+              };
+            });
+          if (loaded.length) setSubjectEntries(loaded);
+        }
+
+        if (skillsRes.data?.length) {
+          setSkills(skillsRes.data.map((r: any) => ({
+            name: r.skill_name || "",
+            confidence: r.confidence || ""
+          })));
+        }
+
+        if (certsRes.data?.length) {
+          setCertCourses(certsRes.data.map((r: any) => ({
+            title: r.course_name || "",
+            category: "Certification / Course",
+            domain: r.platform || "",
+            startDate: "",
+            endDate: r.completion_year ? `01/12/${r.completion_year}` : "",
+            learnings: ""
+          })));
+        }
+
+        const loadedProjects = projectsRes.data?.map((r: any) => ({
+          title: r.project_name || "",
+          category: "Project",
+          domain: "",
+          startDate: "",
+          endDate: "",
+          description: r.description || ""
+        })) || [];
+
+        const loadedActivities = activitiesRes.data?.map((r: any) => ({
+          title: r.title || "",
+          category: "Activity / Exposure",
+          domain: r.activity_type || "",
+          startDate: "",
+          endDate: r.year ? `01/12/${r.year}` : "",
+          description: r.role || ""
+        })) || [];
+
+        const loadedLeadership = leadershipRes.data?.map((r: any) => ({
+          title: r.position_title || "",
+          category: "Leadership",
+          domain: r.organization || "",
+          startDate: r.duration?.split(" - ")[0] || "",
+          endDate: r.duration?.split(" - ")[1] || "",
+          description: r.description || ""
+        })) || [];
+
+        const combinedExp = [...loadedProjects, ...loadedActivities, ...loadedLeadership];
+        if (combinedExp.length) {
+          setCustomExperiences(combinedExp);
+        }
+
+        if (missedRes.data?.length) setMissedSubjectEntries(missedRes.data.map((r: any) => r.subject_name));
+        if (favRes.data?.length) setFavSubjects(favRes.data.map((r: any) => r.subject_name));
+        if (marksRes.data?.length) {
+          const dbKeys = marksRes.data.map((r: any) => r.question_key);
+          const localKeys = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+          const merged = Array.from(new Set([...localKeys, ...dbKeys]));
+          setMarkedKeys(merged);
+          localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
+        }
+      } catch (e) {
+        console.error("Failed to hydrate onboarding data", e);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
   const total = SECTION_LABELS.length;
   const progressPct = 55 + Math.round((section / total) * 30);
 
@@ -306,6 +415,7 @@ const EducationalStatus = () => {
 
   // Validation per section
   const canNext = () => {
+    if (activeStep === "intro" || activeStep === "skills-intro" || activeStep === "experience-intro") return true;
     switch (section) {
       case 0: return !!status && institution.trim().length > 0;
       case 1:
@@ -322,77 +432,227 @@ const EducationalStatus = () => {
     }
   };
 
-  const goNext = () => {
-    if (!canNext()) return;
-    // skip Section 1 (stream/course) when neither condition applies
-    if (section === 0 && !(status === "class_11" || status === "class_12" || status === "undergraduate" || status === "diploma")) {
-      setSection(2);
-      return;
-    }
-    if (section === 3) {
-      if (!showSkillsIntro) {
-        setShowSkillsIntro(true);
-        return;
+  const saveStepData = async (step: string) => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    try {
+      if (step === "status" || step === "stream") {
+        await (supabase as any).from("user_education_status").upsert({
+          user_id: user.id,
+          educational_status: status,
+          institution_name: institution.trim() || null,
+          board_or_university_type: boardType || null,
+          stream: showStream ? stream : null,
+          course_program: showCourseYear ? course.trim() : null,
+          year_of_study: showCourseYear ? year : null,
+        }, { onConflict: "user_id" });
+      } 
+      else if (step === "subjects") {
+        await (supabase as any).from("user_subjects").delete().eq("user_id", user.id);
+        const subjectRows = [
+          ...subjectEntries.filter(s => s.name.trim()).map(s => ({
+            user_id: user.id,
+            subject_name: `${s.name.trim()}|${s.gradeType}|${s.score.trim()}`,
+            relation: "current",
+          })),
+          ...hardSubjects.map(s => ({ user_id: user.id, subject_name: s, relation: "difficult" })),
+        ];
+        if (subjectRows.length) await (supabase as any).from("user_subjects").insert(subjectRows);
+      } 
+      else if (step === "missed-subjects") {
+        await (supabase as any).from("user_missed_subjects").delete().eq("user_id", user.id);
+        const missedRows = missedSubjectEntries
+          .map((s, i) => ({ raw: s.trim(), position: i }))
+          .filter(x => x.raw.length > 0)
+          .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+        if (missedRows.length) await (supabase as any).from("user_missed_subjects").insert(missedRows);
+      } 
+      else if (step === "favorite-subjects") {
+        await (supabase as any).from("user_favorite_subjects").delete().eq("user_id", user.id);
+        const favRows = favSubjects
+          .map((s, i) => ({ raw: s.trim(), position: i }))
+          .filter(x => x.raw.length > 0)
+          .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+        if (favRows.length) await (supabase as any).from("user_favorite_subjects").insert(favRows);
+      } 
+      else if (step === "skills") {
+        await (supabase as any).from("user_skills_profile").delete().eq("user_id", user.id);
+        const skillRows = skills.filter(s => s.name.trim()).map(s => ({
+          user_id: user.id, skill_name: s.name.trim(), confidence: s.confidence || null,
+        }));
+        if (skillRows.length) await (supabase as any).from("user_skills_profile").insert(skillRows);
+      } 
+      else if (step === "certifications") {
+        await (supabase as any).from("user_certifications").delete().eq("user_id", user.id);
+        const certRows = certCourses
+          .filter(c => c.title.trim())
+          .map(c => ({
+            user_id: user.id,
+            course_name: c.title.trim(),
+            platform: c.domain || null,
+            completion_year: c.endDate.split("/").pop() || null,
+          }));
+        if (certRows.length) await (supabase as any).from("user_certifications").insert(certRows);
+      } 
+      else if (step === "experience") {
+        // Projects
+        await (supabase as any).from("user_projects_profile").delete().eq("user_id", user.id);
+        const projectRows = customExperiences
+          .filter(e => e.category === "Project" && e.title.trim())
+          .map(e => ({
+            user_id: user.id,
+            project_name: e.title.trim(),
+            description: e.description.trim() || null,
+            skills_used: [],
+            link: null,
+          }));
+        if (projectRows.length) await (supabase as any).from("user_projects_profile").insert(projectRows);
+
+        // Activities
+        await (supabase as any).from("user_activities").delete().eq("user_id", user.id);
+        const actRows = customExperiences
+          .filter(e => e.category === "Activity / Exposure" && e.title.trim())
+          .map(e => ({
+            user_id: user.id,
+            activity_type: e.domain || "Other",
+            title: e.title.trim(),
+            role: e.description.trim() || null,
+            year: e.endDate.split("/").pop() || null,
+            achievement: null,
+          }));
+        if (actRows.length) await (supabase as any).from("user_activities").insert(actRows);
+
+        // Leadership
+        await (supabase as any).from("user_leadership").delete().eq("user_id", user.id);
+        const leadRows = customExperiences
+          .filter(e => e.category === "Leadership" && e.title.trim())
+          .map(e => ({
+            user_id: user.id,
+            position_title: e.title.trim(),
+            organization: e.domain || null,
+            duration: `${e.startDate} - ${e.endDate}`,
+            description: e.description.trim() || null,
+          }));
+        if (leadRows.length) await (supabase as any).from("user_leadership").insert(leadRows);
+
+        // Generic experiences
+        const certExperiences = certCourses
+          .filter(c => c.title.trim())
+          .map(c => ({
+            user_id: user.id,
+            title: c.title.trim(),
+            organization: c.domain || "Other",
+            experience_type: "education",
+            description: c.learnings?.trim() || null,
+          }));
+        const expExperiences = customExperiences
+          .filter(e => e.title.trim())
+          .map(e => {
+            let type = "work";
+            if (e.category === "Certification / Course") type = "education";
+            else if (e.category === "Project") type = "project";
+            else if (e.category === "Activity / Exposure") type = "volunteer";
+            else if (e.category === "Leadership") type = "volunteer";
+            else if (e.category === "Job / Internship") type = "work";
+            return {
+              user_id: user.id,
+              title: e.title.trim(),
+              organization: e.domain || "Other",
+              experience_type: type,
+              description: e.description.trim() || null,
+            };
+          });
+        await (supabase as any).from("experiences").delete().eq("user_id", user.id);
+        const genericRows = [...certExperiences, ...expExperiences];
+        if (genericRows.length) await (supabase as any).from("experiences").insert(genericRows);
+      } 
+      else if (step === "help-needed") {
+        await (supabase as any).from("user_education_status").upsert({
+          user_id: user.id,
+          educational_status: status,
+          prepping_for: preparing,
+          looking_for_help: helpWith,
+        }, { onConflict: "user_id" });
       }
+    } catch (err) {
+      console.error("Failed to save step progress", err);
     }
-    if (section === 4) {
-      if (!showExperienceIntro) {
-        setShowExperienceIntro(true);
-        return;
-      }
-    }
-    if (section < total - 1) setSection(section + 1);
-    else handleFinish();
   };
 
-  const goBack = () => {
-    if (section === 6) {
+  const goNext = async () => {
+    if (!canNext()) return;
+
+    await saveStepData(activeStep);
+
+    if (activeStep === "intro") {
+      navigate("/onboarding/education/status");
+    } else if (activeStep === "status") {
+      const isHigherEd = status === "class_11" || status === "class_12" || status === "undergraduate" || status === "diploma";
+      if (!isHigherEd) {
+        navigate("/onboarding/education/skills-intro");
+      } else {
+        navigate("/onboarding/education/stream");
+      }
+    } else if (activeStep === "stream") {
+      navigate("/onboarding/education/subjects");
+    } else if (activeStep === "subjects") {
+      navigate("/onboarding/education/missed-subjects");
+    } else if (activeStep === "missed-subjects") {
+      navigate("/onboarding/education/favorite-subjects");
+    } else if (activeStep === "favorite-subjects") {
+      navigate("/onboarding/education/skills-intro");
+    } else if (activeStep === "skills-intro") {
+      navigate("/onboarding/education/skills");
+    } else if (activeStep === "skills") {
+      navigate("/onboarding/education/certifications");
+    } else if (activeStep === "certifications") {
+      navigate("/onboarding/education/experience-intro");
+    } else if (activeStep === "experience-intro") {
+      setSkippedExperiences(false);
+      navigate("/onboarding/education/experience");
+    } else if (activeStep === "experience") {
+      navigate("/onboarding/education/help-needed");
+    } else if (activeStep === "help-needed") {
+      handleFinish();
+    }
+  };
+
+  const goBack = async () => {
+    await saveStepData(activeStep);
+
+    if (activeStep === "intro") {
+      navigate("/onboarding/demographics/weekly-hours");
+    } else if (activeStep === "status") {
+      navigate("/onboarding/education/intro");
+    } else if (activeStep === "stream") {
+      navigate("/onboarding/education/status");
+    } else if (activeStep === "subjects") {
+      navigate("/onboarding/education/stream");
+    } else if (activeStep === "missed-subjects") {
+      navigate("/onboarding/education/subjects");
+    } else if (activeStep === "favorite-subjects") {
+      navigate("/onboarding/education/missed-subjects");
+    } else if (activeStep === "skills-intro") {
+      const isHigherEd = status === "class_11" || status === "class_12" || status === "undergraduate" || status === "diploma";
+      if (!isHigherEd) {
+        navigate("/onboarding/education/status");
+      } else {
+        navigate("/onboarding/education/favorite-subjects");
+      }
+    } else if (activeStep === "skills") {
+      navigate("/onboarding/education/skills-intro");
+    } else if (activeStep === "certifications") {
+      navigate("/onboarding/education/skills");
+    } else if (activeStep === "experience-intro") {
+      navigate("/onboarding/education/certifications");
+    } else if (activeStep === "experience") {
+      navigate("/onboarding/education/experience-intro");
+    } else if (activeStep === "help-needed") {
       if (skippedExperiences) {
-        setShowExperienceIntro(true);
-        return;
+        navigate("/onboarding/education/experience-intro");
+      } else {
+        navigate("/onboarding/education/experience");
       }
-      setSection(5);
-      return;
     }
-    if (section === 5) {
-      setShowExperienceIntro(true);
-      return;
-    }
-    if (section === 4) {
-      setShowSkillsIntro(true);
-      return;
-    }
-    if (section === 3) {
-      if (showExperienceIntro) {
-        setShowExperienceIntro(false);
-        setShowSkillsIntro(true);
-        return;
-      }
-      if (showSkillsIntro) {
-        setShowSkillsIntro(false);
-        return;
-      }
-      setSection(2);
-      setShowMissedSubjects(true);
-      setShowFavSubjects(true);
-      return;
-    }
-    if (section === 2) {
-      if (showFavSubjects) {
-        setShowFavSubjects(false);
-        return;
-      }
-      if (showMissedSubjects) {
-        setShowMissedSubjects(false);
-        return;
-      }
-      if (!showStream && !showCourseYear) { setSection(0); return; }
-    }
-    if (section === 0) {
-      setShowIntro(true);
-      return;
-    }
-    setSection(section - 1);
   };
 
   const handleFinish = async () => {
@@ -590,7 +850,7 @@ const EducationalStatus = () => {
           {/* Top navigation */}
           <div className="flex items-center justify-between w-full">
             <button
-              onClick={() => navigate("/onboarding/journey")}
+              onClick={goBack}
               className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
               aria-label="Go back"
             >
@@ -610,7 +870,7 @@ const EducationalStatus = () => {
           {/* Section label */}
           <div className="text-left">
             <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
-              SECTION 2 OF 4 | PERFORMANCE
+              MODULE 2 OF 2 | EDUCATIONAL STATUS
             </span>
           </div>
 
@@ -660,7 +920,7 @@ const EducationalStatus = () => {
           {/* Action button */}
           <div className="mt-4">
             <Button
-              onClick={() => setShowIntro(false)}
+              onClick={goNext}
               className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
             >
               CONTINUE
@@ -707,7 +967,7 @@ const EducationalStatus = () => {
             {/* Section label */}
             <div className="text-left">
               <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
-                SECTION 4 OF 4 | EVERYTHING ELSE
+                MODULE 2 OF 2 | EDUCATIONAL STATUS
               </span>
             </div>
 
@@ -759,10 +1019,7 @@ const EducationalStatus = () => {
           <div className="mt-8 sm:mt-0 w-full">
             <Button
               type="button"
-              onClick={() => {
-                setShowSkillsIntro(false);
-                setSection(4);
-              }}
+              onClick={goNext}
               className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all shadow-lg shadow-purple-600/20 h-[56px] flex items-center justify-center uppercase border-none"
             >
               CONTINUE
@@ -789,10 +1046,7 @@ const EducationalStatus = () => {
             <div className="flex items-center justify-between w-full">
               <button
                 type="button"
-                onClick={() => {
-                  setShowExperienceIntro(false);
-                  setSection(4);
-                }}
+                onClick={goBack}
                 className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
                 aria-label="Go back"
               >
@@ -840,11 +1094,7 @@ const EducationalStatus = () => {
           <div className="flex flex-col gap-4 mt-8 sm:mt-0 w-full items-center">
             <Button
               type="button"
-              onClick={() => {
-                setShowExperienceIntro(false);
-                setSkippedExperiences(false);
-                setSection(5);
-              }}
+              onClick={goNext}
               className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all h-[56px] flex items-center justify-center uppercase border-none"
             >
               I'VE GOT SOME TO ADD
@@ -853,9 +1103,8 @@ const EducationalStatus = () => {
             <button
               type="button"
               onClick={() => {
-                setShowExperienceIntro(false);
                 setSkippedExperiences(true);
-                setSection(6);
+                navigate("/onboarding/education/help-needed");
               }}
               className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
             >
@@ -906,7 +1155,10 @@ const EducationalStatus = () => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate("/onboarding/preview", { state: { from: "/onboarding/educational-status", section } })}
+                onClick={async () => {
+                  await saveStepData(activeStep);
+                  navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+                }}
                 className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
               >
                 PREVIEW
@@ -1034,7 +1286,7 @@ const EducationalStatus = () => {
             <div className="flex flex-col items-center gap-4 mt-2">
               <Button
                 type="button"
-                onClick={() => setShowFavSubjects(true)}
+                onClick={goNext}
                 className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
               >
                 CONTINUE
@@ -1080,7 +1332,10 @@ const EducationalStatus = () => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate("/onboarding/preview", { state: { from: "/onboarding/educational-status", section } })}
+                onClick={async () => {
+                  await saveStepData(activeStep);
+                  navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+                }}
                 className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
               >
                 PREVIEW
@@ -1246,7 +1501,10 @@ const EducationalStatus = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate("/onboarding/preview", { state: { from: "/onboarding/educational-status", section } })}
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
               className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
             >
               PREVIEW
@@ -1437,11 +1695,7 @@ const EducationalStatus = () => {
           <div className="flex flex-col items-center gap-4 mt-2">
             <Button
               type="button"
-              onClick={() => {
-                if (canContinue) {
-                  setShowMissedSubjects(true);
-                }
-              }}
+              onClick={goNext}
               disabled={!canContinue}
               className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
             >
@@ -1484,7 +1738,10 @@ const EducationalStatus = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate("/onboarding/preview", { state: { from: "/onboarding/educational-status", section } })}
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
               className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
             >
               PREVIEW
@@ -1777,7 +2034,10 @@ const EducationalStatus = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate("/onboarding/preview", { state: { from: "/onboarding/educational-status", section } })}
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
               className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
             >
               PREVIEW
@@ -2052,6 +2312,28 @@ const EducationalStatus = () => {
       <OnboardingRewardBanner currentProgress={progressPct} />
       <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl w-full space-y-6 my-auto">
+          {/* Top navigation for default layout */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="progress-step-label text-muted-foreground uppercase tracking-wider">
@@ -2267,8 +2549,8 @@ const EducationalStatus = () => {
                 </>
               )}
 
-              {/* SECTION 5 — Goals */}
-              {section === 5 && (
+              {/* SECTION 6 — Goals */}
+              {section === 6 && (
                 <>
                   <SectionHeader icon={Target} title="What are you preparing for & how can we help?" />
                   <div className="space-y-4">
@@ -2288,44 +2570,28 @@ const EducationalStatus = () => {
                 </>
               )}
 
-              {/* SECTION 6 — Future Interests */}
-              {section === 6 && (
-                <>
-                  <SectionHeader icon={Compass} title="Where does your curiosity lean?" subtitle="Pick the career domains and sectors that pull you — even slightly." />
-                  <div className="space-y-4">
-                    <div>
-                      <label className="text-sm font-body text-foreground mb-2 block">Career domains of interest *</label>
-                      <div className="flex flex-wrap gap-2">
-                        {DOMAIN_OPTIONS.map(d => <Chip key={d} active={domains.includes(d)} onClick={() => toggleArr(domains, d, setDomains)}>{d}</Chip>)}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-sm font-body text-foreground mb-2 block">Which sectors spark your curiosity? * <span className="text-muted-foreground font-normal">(pick any that interest you)</span></label>
-                      <div className="flex flex-wrap gap-2">
-                        {SECTOR_OPTIONS.map(s => (
-                          <Chip key={s.slug} active={sectors.includes(s.slug)} onClick={() => toggleArr(sectors, s.slug, setSectors)}>{s.label}</Chip>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-sm font-body text-foreground mb-2 block">Any careers you're curious about but don't fully understand?</label>
-                      <Textarea value={curious} onChange={e => setCurious(e.target.value)} placeholder="e.g. Investment Banking, Product Management..." />
-                    </div>
-                  </div>
-                </>
-              )}
+
 
             </motion.div>
           </AnimatePresence>
 
-          <div className="flex justify-between pt-2">
-            <Button variant="ghost" onClick={goBack} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
-              <ArrowLeft size={18} /> Back
-            </Button>
-            <Button onClick={goNext} disabled={!canNext() || submitting}
-              className="bg-primary text-white rounded-full h-[52px] min-h-[52px] px-8 font-body font-semibold hover:bg-primary/95 disabled:opacity-50">
-              {submitting ? "Saving..." : section === total - 1 ? "Finish" : "Next"} <ArrowRight size={18} className="ml-1.5" />
-            </Button>
+          <div className="flex flex-col items-center gap-4 pt-2">
+            <div className="flex justify-between w-full">
+              <Button variant="ghost" onClick={goBack} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
+                <ArrowLeft size={18} /> Back
+              </Button>
+              <Button onClick={goNext} disabled={!canNext() || submitting}
+                className="bg-primary text-white rounded-full h-[52px] min-h-[52px] px-8 font-body font-semibold hover:bg-primary/95 disabled:opacity-50">
+                {submitting ? "Saving..." : section === total - 1 ? "Finish" : "Next"} <ArrowRight size={18} className="ml-1.5" />
+              </Button>
+            </div>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
           </div>
         </motion.div>
       </div>
@@ -2334,3 +2600,4 @@ const EducationalStatus = () => {
 };
 
 export default EducationalStatus;
+// End of EducationalStatus onboarding component

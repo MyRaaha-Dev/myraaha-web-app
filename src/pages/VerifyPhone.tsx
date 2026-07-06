@@ -95,7 +95,7 @@ const VerifyPhone = () => {
       >
         {/* Back arrow */}
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate("/register-phone")}
           className="absolute left-2 top-2 sm:left-6 sm:top-6 w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-600"
           aria-label="Go back"
         >

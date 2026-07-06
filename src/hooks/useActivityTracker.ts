@@ -38,7 +38,7 @@ export const useActivityTracker = () => {
   const heartbeatRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || user.id === "00000000-0000-0000-0000-000000000000") return;
 
     const flush = async (opts?: { beacon?: boolean }) => {
       const route = location.pathname + location.search + location.hash;

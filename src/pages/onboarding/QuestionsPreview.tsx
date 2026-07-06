@@ -15,23 +15,19 @@ interface SectionData {
 }
 
 const SECTIONS_CONFIG: SectionData[] = [
-  { id: 1, title: "SECTION 1 OF 4", subtitle: "DISCOVERY", questionsCount: 10, keyPrefix: "discovery-q" },
-  { id: 2, title: "SECTION 2 OF 4", subtitle: "PERFORMANCE", questionsCount: 3, keyPrefix: "performance-q" },
-  { id: 3, title: "SECTION 3 OF 4", subtitle: "PSYCHOGRAPHICS", questionsCount: 45, keyPrefix: "psychographics-q" },
-  { id: 4, title: "SECTION 4 OF 4", subtitle: "EVERYTHING ELSE", questionsCount: 10, keyPrefix: "everything-q" },
+  { id: 1, title: "MODULE 1 OF 2", subtitle: "DEMOGRAPHICS", questionsCount: 11, keyPrefix: "demographics-q" },
+  { id: 2, title: "MODULE 2 OF 2", subtitle: "EDUCATIONAL STATUS", questionsCount: 7, keyPrefix: "edu-status-q" },
 ];
 
 export default function QuestionsPreview() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, user } = useAuth();
+  const { profile, user, refreshProfile } = useAuth();
 
   // Accordion state
   const [expandedSections, setExpandedSections] = useState<Record<number, boolean>>({
     1: true,
     2: false,
-    3: false,
-    4: false,
   });
 
   // DB Fetched states for checking completion status
@@ -62,6 +58,9 @@ export default function QuestionsPreview() {
         return;
       }
       try {
+        // Refresh the profile to get latest demographics in real-time
+        await refreshProfile();
+
         const [eduRes, subjRes, skillRes, certRes, expRes, marksRes] = await Promise.all([
           supabase.from("user_education_status").select("*").eq("user_id", user.id).maybeSingle(),
           supabase.from("user_subjects").select("*").eq("user_id", user.id),
@@ -99,7 +98,16 @@ export default function QuestionsPreview() {
 
   // Determine question circle color & state
   const getQuestionState = (sectionId: number, qNum: number): "answered" | "review" | "unanswered" => {
-    const key = `${SECTIONS_CONFIG[sectionId - 1].keyPrefix}${qNum}`;
+    let key = "";
+    if (sectionId === 1) {
+      key = `discovery-q${qNum}`;
+    } else {
+      if (qNum <= 3) {
+        key = `performance-q${qNum}`;
+      } else {
+        key = `everything-q${qNum - 3}`;
+      }
+    }
 
     // 1. Check if marked for review
     if (markedKeys.includes(key)) {
@@ -108,58 +116,43 @@ export default function QuestionsPreview() {
 
     // 2. Check if answered
     let isAnswered = false;
+    const demoAnswers = (profile?.journey_responses as any)?.demographic_answers || {};
 
     if (sectionId === 1) {
-      // Discovery
+      // Demographics
       switch (qNum) {
-        case 1: isAnswered = !!profile?.full_name; break;
-        case 2: isAnswered = !!profile?.user_type; break;
-        case 3: isAnswered = !!profile?.gender_identity; break;
-        case 4: isAnswered = !!profile?.age_group; break;
-        case 5: isAnswered = !!profile?.life_stage; break;
-        case 6: isAnswered = !!profile?.academic_stream || !!profile?.active_intent; break;
-        case 7: isAnswered = !!profile?.highest_education; break;
-        case 8: isAnswered = !!profile?.primary_device; break;
-        case 9: isAnswered = !!profile?.digital_comfort; break;
-        case 10: isAnswered = !!profile?.preferred_language; break;
+        case 1: isAnswered = (!!profile?.full_name || !!demoAnswers.full_name) && !!demoAnswers.preferred_name; break;
+        case 2: isAnswered = !!profile?.gender_identity || !!demoAnswers.gender_identity; break;
+        case 3: isAnswered = !!profile?.age_group || !!demoAnswers.age_group; break;
+        case 4: isAnswered = !!profile?.date_of_birth || !!demoAnswers.date_of_birth; break;
+        case 5: isAnswered = !!profile?.location || !!demoAnswers.location; break;
+        case 6: isAnswered = !!profile?.location_type || !!demoAnswers.location_type; break;
+        case 7: isAnswered = !!profile?.primary_device || !!demoAnswers.primary_device; break;
+        case 8: isAnswered = !!profile?.digital_comfort || !!demoAnswers.digital_comfort; break;
+        case 9: isAnswered = !!profile?.ai_comfort || !!demoAnswers.ai_comfort; break;
+        case 10: isAnswered = !!profile?.time_commitment || !!demoAnswers.time_commitment; break;
+        case 11: isAnswered = !!profile?.weekly_hours || !!demoAnswers.weekly_hours; break;
       }
     } else if (sectionId === 2) {
-      // Performance
+      // Educational Status
       switch (qNum) {
-        case 1: isAnswered = !!eduStatus?.institution_name || !!eduStatus?.board_or_university_type; break;
-        case 2: isAnswered = !!eduStatus?.stream || !!eduStatus?.course_program || !!eduStatus?.year_of_study; break;
+        case 1: isAnswered = !!eduStatus?.educational_status; break;
+        case 2: {
+          // Section 2 is only applicable for high-school/college. If other status, it's auto-completed/skipped.
+          const statusVal = eduStatus?.educational_status;
+          const isHigherEd = statusVal === "class_11" || statusVal === "class_12" || statusVal === "undergraduate" || statusVal === "diploma";
+          if (!isHigherEd && !!statusVal) {
+            isAnswered = true; 
+          } else {
+            isAnswered = !!eduStatus?.stream || !!eduStatus?.course_program || !!eduStatus?.year_of_study;
+          }
+          break;
+        }
         case 3: isAnswered = subjects.length > 0; break;
-      }
-    } else if (sectionId === 3) {
-      // Psychographics (45 circles)
-      // Check if they completed intent/guided onboarding steps
-      const focusAreas = profile?.areas_of_focus || [];
-      const learningStyle = profile?.journey_responses?.learning || [];
-      
-      // Let's spread the answered status dynamically:
-      if (qNum <= 15) {
-        // Interests/ideas: if user has any interests selected, we light up circles up to focusAreas.length
-        isAnswered = focusAreas.length >= qNum;
-      } else if (qNum <= 30) {
-        // Strengths/challenges:
-        isAnswered = focusAreas.length >= (qNum - 15);
-      } else {
-        // Learning style/stage:
-        isAnswered = learningStyle.length > 0 || !!profile?.journey_responses?.stage;
-      }
-    } else if (sectionId === 4) {
-      // Everything Else
-      switch (qNum) {
-        case 1: isAnswered = skills.length > 0; break;
-        case 2: isAnswered = certs.length > 0; break;
-        case 3: isAnswered = exps.length > 0; break;
-        case 4: isAnswered = !!eduStatus?.looking_for_help && eduStatus.looking_for_help.length > 0; break;
-        case 5: isAnswered = !!eduStatus?.curious_careers || (!!eduStatus?.career_domains && eduStatus.career_domains.length > 0); break;
-        case 6: isAnswered = !!eduStatus?.prepping_for && eduStatus.prepping_for.length > 0; break;
-        case 7: isAnswered = !!profile?.date_of_birth; break;
-        case 8: isAnswered = !!profile?.location; break;
-        case 9: isAnswered = !!profile?.weekly_hours; break;
-        case 10: isAnswered = !!profile?.ai_comfort; break;
+        case 4: isAnswered = skills.length > 0; break;
+        case 5: isAnswered = certs.length > 0; break;
+        case 6: isAnswered = exps.length > 0; break;
+        case 7: isAnswered = !!eduStatus?.looking_for_help && eduStatus.looking_for_help.length > 0; break;
       }
     }
 
@@ -169,49 +162,49 @@ export default function QuestionsPreview() {
   // Circle click handler to navigate to corresponding screen/step
   const handleCircleClick = (sectionId: number, qNum: number) => {
     if (sectionId === 1) {
-      // Discovery questions map to JourneyDiscovery steps
-      // Map qNum (1-10) to discovery steps:
-      const stepIndex = Math.min(qNum - 1, 14);
-      navigate("/onboarding/journey", { state: { step: stepIndex } });
+      const DEMOGRAPHICS_STEPS = [
+        "intro",
+        "name",
+        "gender",
+        "age",
+        "birth-date",
+        "location",
+        "area-type",
+        "device",
+        "digital-comfort",
+        "ai-comfort",
+        "weekly-schedule",
+        "weekly-hours"
+      ];
+      navigate("/onboarding/demographics/" + DEMOGRAPHICS_STEPS[qNum]);
     } else if (sectionId === 2) {
-      // Performance maps to EducationalStatus section 0, 1, 2
-      const secIndex = qNum - 1;
-      navigate("/onboarding/educational-status", { state: { section: secIndex } });
-    } else if (sectionId === 3) {
-      // Psychographics maps to GuidedOnboarding
-      navigate("/onboarding/intent");
-    } else if (sectionId === 4) {
-      // Everything Else maps to EducationalStatus sections 3-7
-      let secIndex = 3;
-      if (qNum === 1) secIndex = 3; // Skills
-      else if (qNum === 2) secIndex = 4; // Certifications
-      else if (qNum === 3) secIndex = 5; // Experiences
-      else if (qNum === 4) secIndex = 6; // Goals
-      else if (qNum === 5) secIndex = 7; // Future Interests
-      else secIndex = 6; // default fallback
-
-      navigate("/onboarding/educational-status", { state: { section: secIndex } });
+      const EDUCATION_STEPS = [
+        "status",
+        "stream",
+        "subjects",
+        "skills",
+        "certifications",
+        "experience",
+        "help-needed"
+      ];
+      navigate("/onboarding/education/" + EDUCATION_STEPS[qNum - 1]);
     }
   };
 
   // Determine button target dynamically
   const getNextStep = () => {
     // Check which sections are open and return the next logical action
-    if (expandedSections[1]) return { label: "MOVE ONTO SECTION 2", id: 2 };
-    if (expandedSections[2]) return { label: "MOVE ONTO SECTION 3", id: 3 };
-    if (expandedSections[3]) return { label: "MOVE ONTO SECTION 4", id: 4 };
-    return { label: "CONTINUE TO CONSENT", id: 5 };
+    if (expandedSections[1]) return { label: "MOVE ONTO MODULE 2", id: 2 };
+    return { label: "CONTINUE TO CONSENT", id: 3 };
   };
 
   const handleNextAction = () => {
     const next = getNextStep();
-    if (next.id <= 4) {
+    if (next.id <= 2) {
       // Expand next section and collapse others
       setExpandedSections({
         1: next.id === 1,
         2: next.id === 2,
-        3: next.id === 3,
-        4: next.id === 4,
       });
     } else {
       // Navigate to consent page
@@ -221,12 +214,30 @@ export default function QuestionsPreview() {
 
   const handleBack = () => {
     const fromPath = (location.state as { from?: string })?.from;
-    if (fromPath) {
+    const stepName = (location.state as { stepName?: string })?.stepName;
+    const sectionName = (location.state as { sectionName?: string })?.sectionName;
+
+    if (fromPath === "/onboarding/demographics" && stepName) {
+      navigate(`/onboarding/demographics/${stepName}`);
+    } else if (fromPath === "/onboarding/education" && sectionName) {
+      navigate(`/onboarding/education/${sectionName}`);
+    } else if (fromPath) {
       navigate(fromPath, { state: location.state });
     } else {
       navigate(-1);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-12 h-12 rounded-full border-4 border-[#5500cb]/20 border-t-[#5500cb] animate-spin" />
+          <p className="text-sm font-semibold text-gray-500">Loading progress...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col items-center p-4 sm:p-6 md:p-8 overflow-y-auto">

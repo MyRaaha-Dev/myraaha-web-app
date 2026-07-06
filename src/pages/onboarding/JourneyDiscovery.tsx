@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -70,50 +71,39 @@ const demographicQuestions: DemographicQuestion[] = [
     required: true,
   },
   {
-    id: "life_stage",
-    section: "Age & Life Stage",
-    question: "Which best describes your current stage? 🎯",
-    icon: GraduationCap,
-    iconColor: "text-indigo",
-    type: "single",
-    options: [
-      { label: "School (8–9)", value: "school_8_9" },
-      { label: "School (10–12)", value: "school_10_12" },
-      { label: "Undergraduate", value: "undergraduate" },
-      { label: "Exploring without formal education", value: "exploring" },
-    ],
+    id: "date_of_birth",
+    section: "Geography & Language",
+    question: "When were you born? 🎂",
+    icon: Calendar,
+    iconColor: "text-blue",
+    type: "text",
+    placeholder: "YYYY-MM-DD",
+    inputType: "date",
     required: true,
   },
   {
-    id: "academic_stream",
-    section: "Educational Path",
-    question: "What stream or field are/were you primarily studying? 📚",
-    icon: BookOpen,
+    id: "location",
+    section: "Geography & Language",
+    question: "Where are you located? 📍",
+    icon: MapPin,
+    iconColor: "text-primary",
+    type: "text",
+    placeholder: "City, State",
+    required: true,
+  },
+  {
+    id: "location_type",
+    section: "Geography & Language",
+    question: "What type of area do you currently live in? 📍",
+    icon: MapPin,
     iconColor: "text-primary",
     type: "single",
     options: [
-      { label: "Science", value: "science" },
-      { label: "Commerce", value: "commerce" },
-      { label: "Arts / Humanities", value: "arts_humanities" },
-      { label: "Vocational / Skill-based", value: "vocational" },
-      { label: "Multidisciplinary", value: "multidisciplinary" },
-      { label: "Not applicable / unsure", value: "not_applicable" },
-    ],
-    required: true,
-  },
-  {
-    id: "highest_education",
-    section: "Educational Path",
-    question: "Highest level of education completed? 🎓",
-    icon: GraduationCap,
-    iconColor: "text-blue",
-    type: "single",
-    options: [
-      { label: "Up to Class 8", value: "class_8" },
-      { label: "Class 9–10", value: "class_9_10" },
-      { label: "Class 11–12", value: "class_11_12" },
-      { label: "Diploma", value: "diploma" },
-      { label: "Undergraduate", value: "undergraduate" },
+      { label: "Metro city", value: "metro" },
+      { label: "Tier 1 city", value: "tier_1" },
+      { label: "Tier 2 city", value: "tier_2" },
+      { label: "Tier 3 city", value: "tier_3" },
+      { label: "Rural area", value: "rural" },
     ],
     required: true,
   },
@@ -194,84 +184,112 @@ const demographicQuestions: DemographicQuestion[] = [
     ],
     required: true,
   },
-  {
-    id: "date_of_birth",
-    section: "Geography & Language",
-    question: "When were you born? 🎂",
-    icon: Calendar,
-    iconColor: "text-blue",
-    type: "text",
-    placeholder: "YYYY-MM-DD",
-    inputType: "date",
-    required: true,
-  },
-  {
-    id: "location",
-    section: "Geography & Language",
-    question: "Where are you located? 📍",
-    icon: MapPin,
-    iconColor: "text-primary",
-    type: "text",
-    placeholder: "City, State",
-    required: true,
-  },
-  {
-    id: "location_type",
-    section: "Geography & Language",
-    question: "What type of area do you currently live in? 📍",
-    icon: MapPin,
-    iconColor: "text-primary",
-    type: "single",
-    options: [
-      { label: "Metro city", value: "metro" },
-      { label: "Tier 1 city", value: "tier_1" },
-      { label: "Tier 2 city", value: "tier_2" },
-      { label: "Tier 3 city", value: "tier_3" },
-      { label: "Rural area", value: "rural" },
-    ],
-    required: true,
-  },
-  {
-    id: "preferred_language",
-    section: "Geography & Language",
-    question: "What's your preferred learning language? 🗣️",
-    icon: Languages,
-    iconColor: "text-accent-foreground",
-    type: "single",
-    options: [
-      { label: "English", value: "english" },
-      { label: "Hindi", value: "hindi" },
-      { label: "Hinglish", value: "hinglish" },
-      { label: "Regional language", value: "regional" },
-    ],
-    required: true,
-  },
+];
+
+const DEMOGRAPHICS_STEPS = [
+  "intro",
+  "name",
+  "gender",
+  "age",
+  "birth-date",
+  "location",
+  "area-type",
+  "device",
+  "digital-comfort",
+  "ai-comfort",
+  "weekly-schedule",
+  "weekly-hours"
 ];
 
 const JourneyDiscovery = () => {
   const { profile, updateProfile, user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const initialStep = (location.state as { step?: number })?.step ?? null;
-  const [showIntro, setShowIntro] = useState(initialStep === null);
-  const [step, setStep] = useState(initialStep ?? 0);
+  const { stepName } = useParams<{ stepName?: string }>();
+  const activeStepName = stepName || "intro";
+  const stepIndex = DEMOGRAPHICS_STEPS.indexOf(activeStepName);
+  const showIntro = stepIndex <= 0;
+  const step = stepIndex > 0 ? stepIndex - 1 : 0;
+
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     if (profile?.full_name) initial.full_name = profile.full_name;
+    if (profile?.gender_identity) initial.gender_identity = profile.gender_identity;
+    if (profile?.age_group) initial.age_group = profile.age_group;
+    if (profile?.date_of_birth) initial.date_of_birth = profile.date_of_birth;
+    if (profile?.location) initial.location = profile.location;
+    if (profile?.location_type) initial.location_type = profile.location_type;
+    if (profile?.primary_device) initial.primary_device = profile.primary_device;
+    if (profile?.digital_comfort) initial.digital_comfort = profile.digital_comfort;
+    if (profile?.ai_comfort) initial.ai_comfort = profile.ai_comfort;
+    if (profile?.time_commitment) initial.time_commitment = profile.time_commitment;
+    if (profile?.weekly_hours) initial.weekly_hours = profile.weekly_hours;
+
     const existingAnswers = (profile?.journey_responses as any)?.demographic_answers;
-    if (existingAnswers?.preferred_name) {
-      initial.preferred_name = existingAnswers.preferred_name;
-    }
-    if (existingAnswers?.marked_for_review) {
-      initial.marked_for_review = existingAnswers.marked_for_review;
+    if (existingAnswers) {
+      Object.assign(initial, existingAnswers);
     }
     return initial;
   });
 
-  const toggleMarkedForReview = (key: string) => {
+  const [markedKeys, setMarkedKeys] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    (async () => {
+      try {
+        const { data } = await (supabase as any)
+          .from("user_onboarding_review_marks")
+          .select("question_key")
+          .eq("user_id", user.id);
+        if (data?.length) {
+          const dbKeys = data.map((r: any) => r.question_key);
+          const localKeys = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+          const merged = Array.from(new Set([...localKeys, ...dbKeys]));
+          setMarkedKeys(merged);
+          localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
+        }
+      } catch (e) {
+        console.error("Failed to sync review marks from DB", e);
+      }
+    })();
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (profile) {
+      setAnswers(prev => {
+        const initial = { ...prev };
+        if (profile.full_name) initial.full_name = profile.full_name;
+        if (profile.gender_identity) initial.gender_identity = profile.gender_identity;
+        if (profile.age_group) initial.age_group = profile.age_group;
+        if (profile.date_of_birth) initial.date_of_birth = profile.date_of_birth;
+        if (profile.location) initial.location = profile.location;
+        if (profile.location_type) initial.location_type = profile.location_type;
+        if (profile.primary_device) initial.primary_device = profile.primary_device;
+        if (profile.digital_comfort) initial.digital_comfort = profile.digital_comfort;
+        if (profile.ai_comfort) initial.ai_comfort = profile.ai_comfort;
+        if (profile.time_commitment) initial.time_commitment = profile.time_commitment;
+        if (profile.weekly_hours) initial.weekly_hours = profile.weekly_hours;
+
+        const existingAnswers = (profile.journey_responses as any)?.demographic_answers;
+        if (existingAnswers) {
+          Object.assign(initial, existingAnswers);
+        }
+        return initial;
+      });
+    }
+  }, [profile]);
+
+  const toggleMarkedForReview = async (key: string) => {
     const marked = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
     let nextMarked;
-    if (marked.includes(key)) {
+    const isAlreadyMarked = marked.includes(key);
+    if (isAlreadyMarked) {
       nextMarked = marked.filter((k: string) => k !== key);
       toast({ description: "Unmarked from review" });
     } else {
@@ -279,15 +297,45 @@ const JourneyDiscovery = () => {
       toast({ description: "Marked for review" });
     }
     localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(nextMarked));
+    setMarkedKeys(nextMarked);
+
+    if (user && user.id !== "00000000-0000-0000-0000-000000000000") {
+      try {
+        if (isAlreadyMarked) {
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("question_key", key);
+        } else {
+          const sectionMatch = key.match(/^([a-z]+)-q(\d+)$/);
+          const sectionMap: Record<string, number> = {
+            discovery: 1, performance: 2, psychographics: 3, everything: 4,
+          };
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .upsert({
+              user_id: user.id,
+              question_key: key,
+              section_id: sectionMap[sectionMatch?.[1] || ""] || 1,
+              question_number: parseInt(sectionMatch?.[2] || "1", 10),
+            }, { onConflict: "user_id,question_key" });
+        }
+      } catch (err) {
+        console.error("Failed to persist review mark", err);
+      }
+    }
   };
 
   const currentQ = demographicQuestions[step];
   const totalSteps = demographicQuestions.length;
   const progressPercent = 25 + Math.round((step / totalSteps) * 30);
 
-  const canNext = step === 0
-    ? (!!answers.full_name?.trim() && !!answers.preferred_name?.trim())
-    : !!answers[currentQ.id]?.trim();
+  const canNext = activeStepName === "intro"
+    ? true
+    : step === 0
+      ? (!!answers.full_name?.trim() && !!answers.preferred_name?.trim())
+      : !!answers[currentQ.id]?.trim();
 
   const handleFieldChange = (field: string, value: string) => {
     setAnswers(prev => ({ ...prev, [field]: value }));
@@ -301,18 +349,52 @@ const JourneyDiscovery = () => {
     setAnswers(prev => ({ ...prev, [currentQ.id]: value }));
   };
 
-  const handleNext = () => {
+  const saveProgress = async (currentAnswers: Record<string, string>) => {
+    if (!user) return;
+    const dob = currentAnswers.date_of_birth || null;
+    let computedAge: number | null = null;
+    if (dob) {
+      const d = new Date(dob);
+      if (!isNaN(d.getTime())) {
+        const diff = Date.now() - d.getTime();
+        computedAge = Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
+      }
+    }
+    await updateProfile({
+      full_name: currentAnswers.full_name || profile?.full_name || null,
+      age: computedAge,
+      ...({ date_of_birth: dob } as any),
+      gender_identity: currentAnswers.gender_identity || null,
+      age_group: currentAnswers.age_group || null,
+      primary_device: currentAnswers.primary_device || null,
+      digital_comfort: currentAnswers.digital_comfort || null,
+      ai_comfort: currentAnswers.ai_comfort || null,
+      time_commitment: currentAnswers.time_commitment || null,
+      weekly_hours: currentAnswers.weekly_hours || null,
+      location_type: currentAnswers.location_type || null,
+      location: currentAnswers.location || null,
+      journey_responses: {
+        demographic_answers: currentAnswers,
+        user_type: profile?.user_type,
+      },
+    } as any);
+  };
+
+  const handleNext = async () => {
     if (!canNext) return;
-    if (step < totalSteps - 1) {
-      setStep(step + 1);
+    await saveProgress(answers);
+    if (stepIndex < DEMOGRAPHICS_STEPS.length - 1) {
+      navigate(`/onboarding/demographics/${DEMOGRAPHICS_STEPS[stepIndex + 1]}`);
     } else {
-      handleFinish();
+      await handleFinish();
     }
   };
 
-  const handleBack = () => {
-    if (step > 0) setStep(step - 1);
-    else setShowIntro(true);
+  const handleBack = async () => {
+    await saveProgress(answers);
+    if (stepIndex > 0) {
+      navigate(`/onboarding/demographics/${DEMOGRAPHICS_STEPS[stepIndex - 1]}`);
+    }
   };
 
   const handleFinish = async () => {
@@ -331,16 +413,12 @@ const JourneyDiscovery = () => {
       ...({ date_of_birth: dob } as any),
       gender_identity: answers.gender_identity || null,
       age_group: answers.age_group || null,
-      life_stage: answers.life_stage || null,
-      academic_stream: answers.academic_stream || null,
-      highest_education: answers.highest_education || null,
       primary_device: answers.primary_device || null,
       digital_comfort: answers.digital_comfort || null,
       ai_comfort: answers.ai_comfort || null,
       time_commitment: answers.time_commitment || null,
       weekly_hours: answers.weekly_hours || null,
       location_type: answers.location_type || null,
-      preferred_language: answers.preferred_language || null,
       location: answers.location || null,
       journey_responses: {
         demographic_answers: answers,
@@ -348,7 +426,7 @@ const JourneyDiscovery = () => {
       },
       onboarding_status: "educational_status" as any,
     } as any);
-    navigate("/onboarding/educational-status");
+    navigate("/onboarding/education");
   };
 
   const sectionLabel = currentQ.section;
@@ -384,7 +462,7 @@ const JourneyDiscovery = () => {
           {/* Text content */}
           <div className="space-y-3">
             <p className="text-[11px] sm:text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
-              SECTION 1 OF 4 <span className="mx-1 text-muted-foreground/30">|</span> DISCOVERY
+              MODULE 1 OF 2 <span className="mx-1 text-muted-foreground/30">|</span> DEMOGRAPHICS
             </p>
             <h1 className="text-2xl sm:text-3.5xl font-extrabold text-foreground tracking-tight leading-tight">
               Let's start with where you're standing
@@ -430,7 +508,7 @@ const JourneyDiscovery = () => {
           {/* Continue button */}
           <div className="pt-2">
             <Button
-              onClick={() => setShowIntro(false)}
+              onClick={handleNext}
               className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
             >
               CONTINUE
@@ -442,7 +520,6 @@ const JourneyDiscovery = () => {
   }
 
   if (step === 0) {
-    const isMarked = answers.marked_for_review === "true";
     return (
       <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto">
         <motion.div 
@@ -461,8 +538,9 @@ const JourneyDiscovery = () => {
               <ChevronLeft size={24} className="text-gray-800" />
             </button>
             <button
-              onClick={() => {
-                navigate("/onboarding/preview", { state: { from: "/onboarding/journey", step } });
+              onClick={async () => {
+                await saveProgress(answers);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
               }}
               className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
             >
@@ -553,13 +631,11 @@ const JourneyDiscovery = () => {
             
             <button
               onClick={() => {
-                const nextVal = !isMarked;
-                handleFieldChange("marked_for_review", nextVal.toString());
                 toggleMarkedForReview("discovery-q1");
               }}
               className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
             >
-              {isMarked ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              {markedKeys.includes("discovery-q1") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
             </button>
           </div>
         </motion.div>
@@ -568,7 +644,6 @@ const JourneyDiscovery = () => {
   }
 
   if (step === 1) {
-    const isMarked = answers.marked_for_review === "true";
     const selectedGender = answers.gender_identity || "";
 
     const genderOptions = [
@@ -596,8 +671,9 @@ const JourneyDiscovery = () => {
               <ChevronLeft size={24} className="text-gray-800" />
             </button>
             <button
-              onClick={() => {
-                navigate("/onboarding/preview", { state: { from: "/onboarding/journey", step } });
+              onClick={async () => {
+                await saveProgress(answers);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
               }}
               className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
             >
@@ -694,13 +770,11 @@ const JourneyDiscovery = () => {
             
             <button
               onClick={() => {
-                const nextVal = !isMarked;
-                handleFieldChange("marked_for_review", nextVal.toString());
-                toggleMarkedForReview("discovery-q3");
+                toggleMarkedForReview("discovery-q2");
               }}
               className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
             >
-              {isMarked ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              {markedKeys.includes("discovery-q2") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
             </button>
           </div>
         </motion.div>
@@ -709,7 +783,6 @@ const JourneyDiscovery = () => {
   }
 
   if (step === 2) {
-    const isMarked = answers.marked_for_review === "true";
     const selectedAge = answers.age_group || "";
 
     const ageOptions = [
@@ -738,8 +811,9 @@ const JourneyDiscovery = () => {
                 <ChevronLeft size={24} className="text-gray-800" />
               </button>
               <button
-                onClick={() => {
-                  navigate("/onboarding/preview", { state: { from: "/onboarding/journey", step } });
+                onClick={async () => {
+                  await saveProgress(answers);
+                  navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
                 }}
                 className="px-5 py-2.5 bg-[#E5E5E5] hover:bg-gray-300 text-[#7E7E7E] font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
               >
@@ -837,13 +911,11 @@ const JourneyDiscovery = () => {
             
             <button
               onClick={() => {
-                const nextVal = !isMarked;
-                handleFieldChange("marked_for_review", nextVal.toString());
-                toggleMarkedForReview("discovery-q4");
+                toggleMarkedForReview("discovery-q3");
               }}
               className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
             >
-              {isMarked ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              {markedKeys.includes("discovery-q3") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
             </button>
           </div>
         </motion.div>
@@ -861,6 +933,26 @@ const JourneyDiscovery = () => {
           animate={{ opacity: 1, y: 0 }}
           className="max-w-xl w-full space-y-6 my-auto"
         >
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              onClick={handleBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              onClick={async () => {
+                await saveProgress(answers);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="progress-step-label text-muted-foreground uppercase tracking-wider">
@@ -948,17 +1040,25 @@ const JourneyDiscovery = () => {
             </motion.div>
           </AnimatePresence>
 
-          <div className="flex justify-between pt-2">
-            <Button variant="ghost" onClick={handleBack} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
-              <ArrowLeft size={18} /> Back
-            </Button>
-            <Button
-              onClick={handleNext}
-              disabled={!canNext}
-              className="bg-primary text-white rounded-full h-[52px] min-h-[52px] px-8 font-body font-semibold hover:bg-primary/95 disabled:opacity-50"
+          <div className="flex flex-col items-center gap-4 pt-2">
+            <div className="flex justify-between w-full">
+              <Button variant="ghost" onClick={handleBack} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
+                <ArrowLeft size={18} /> Back
+              </Button>
+              <Button
+                onClick={handleNext}
+                disabled={!canNext}
+                className="bg-primary text-white rounded-full h-[52px] min-h-[52px] px-8 font-body font-semibold hover:bg-primary/95 disabled:opacity-50"
+              >
+                {step === totalSteps - 1 ? "Finish" : "Next"} <ArrowRight size={18} className="ml-1.5" />
+              </Button>
+            </div>
+            <button
+              onClick={() => toggleMarkedForReview(`discovery-q${step + 1}`)}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
             >
-              {step === totalSteps - 1 ? "Finish" : "Next"} <ArrowRight size={18} className="ml-1.5" />
-            </Button>
+              {markedKeys.includes(`discovery-q${step + 1}`) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
           </div>
         </motion.div>
       </div>

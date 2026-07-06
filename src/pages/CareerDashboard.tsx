@@ -223,7 +223,7 @@ const CareerDashboard = () => {
       {profile && profile.onboarding_status === "complete" && (() => {
         const skippedSteps: { label: string; route: string }[] = [];
         if (!profile.user_type) skippedSteps.push({ label: "Tell us about you", route: "/onboarding/user-type" });
-        if (!profile.journey_variant && profile.user_type) skippedSteps.push({ label: "Demographics", route: "/onboarding/journey" });
+        if (!profile.journey_variant && profile.user_type) skippedSteps.push({ label: "Demographics", route: "/onboarding/demographics" });
         if (!profile.active_intent || profile.active_intent === "career") {
           // Don't flag intent as incomplete if they chose career - that's a valid choice
         }
