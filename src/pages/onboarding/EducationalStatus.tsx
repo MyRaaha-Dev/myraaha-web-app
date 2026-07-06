@@ -414,7 +414,7 @@ const EducationalStatus = () => {
         curious_careers: curious.trim() || null,
       }, { onConflict: "user_id" });
 
-      // Subjects — wipe + insert (from new subjectEntries and missedSubjectEntries states)
+      // Current subjects only (missed/fav now live in dedicated tables)
       await (supabase as any).from("user_subjects").delete().eq("user_id", user.id);
       const subjectRows = [
         ...subjectEntries.filter(s => s.name.trim()).map(s => ({
@@ -422,15 +422,26 @@ const EducationalStatus = () => {
           subject_name: `${s.name.trim()}|${s.gradeType}|${s.score.trim()}`,
           relation: "current",
         })),
-        ...missedSubjectEntries.filter(s => s.trim()).map(s => ({
-          user_id: user.id,
-          subject_name: `${s.trim()}|wanted_but_couldnt`,
-          relation: "current",
-        })),
-        ...favSubjects.filter(s => s.trim()).map(s => ({ user_id: user.id, subject_name: s.trim(), relation: "favorite" })),
         ...hardSubjects.map(s => ({ user_id: user.id, subject_name: s, relation: "difficult" })),
       ];
       if (subjectRows.length) await (supabase as any).from("user_subjects").insert(subjectRows);
+
+      // Missed subjects — dedicated table
+      await (supabase as any).from("user_missed_subjects").delete().eq("user_id", user.id);
+      const missedRows = missedSubjectEntries
+        .map((s, i) => ({ raw: s.trim(), position: i }))
+        .filter(x => x.raw.length > 0)
+        .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+      if (missedRows.length) await (supabase as any).from("user_missed_subjects").insert(missedRows);
+
+      // Favorite subjects — dedicated table
+      await (supabase as any).from("user_favorite_subjects").delete().eq("user_id", user.id);
+      const favRows = favSubjects
+        .map((s, i) => ({ raw: s.trim(), position: i }))
+        .filter(x => x.raw.length > 0)
+        .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+      if (favRows.length) await (supabase as any).from("user_favorite_subjects").insert(favRows);
+
 
       // Skills
       await (supabase as any).from("user_skills_profile").delete().eq("user_id", user.id);
