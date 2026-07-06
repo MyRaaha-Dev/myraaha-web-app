@@ -9789,6 +9789,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_favorite_subjects: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          subject_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position?: number
+          subject_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          subject_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_interest_profile: {
         Row: {
           activity_style: string | null
@@ -9946,6 +9973,66 @@ export type Database = {
           notes?: string | null
           score?: number | null
           status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_missed_subjects: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          reason: string | null
+          subject_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position?: number
+          reason?: string | null
+          subject_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          reason?: string | null
+          subject_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_onboarding_review_marks: {
+        Row: {
+          created_at: string
+          id: string
+          question_key: string
+          question_number: number | null
+          section_id: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          question_key: string
+          question_number?: number | null
+          section_id: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          question_key?: string
+          question_number?: number | null
+          section_id?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
