@@ -422,7 +422,10 @@ const EducationalStatus = () => {
         if (showStream) return !!stream;
         if (showCourseYear) return course.trim().length > 0 && !!year;
         return true;
-      case 2: return subjectEntries.some(s => s.name.trim());
+      case 2:
+        // "missed-subjects" and "favorite-subjects" are optional — always allow Continue.
+        if (activeStep === "missed-subjects" || activeStep === "favorite-subjects") return true;
+        return subjectEntries.some(s => s.name.trim());
       case 3: return skills.some(s => s.name.trim());
       case 4: return certCourses.some(c => c.title.trim());
       case 5: return customExperiences.some(e => e.title.trim());
