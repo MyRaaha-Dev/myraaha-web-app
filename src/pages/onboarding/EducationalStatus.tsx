@@ -422,7 +422,10 @@ const EducationalStatus = () => {
         if (showStream) return !!stream;
         if (showCourseYear) return course.trim().length > 0 && !!year;
         return true;
-      case 2: return subjectEntries.some(s => s.name.trim());
+      case 2:
+        // "missed-subjects" and "favorite-subjects" are optional — always allow Continue.
+        if (activeStep === "missed-subjects" || activeStep === "favorite-subjects") return true;
+        return subjectEntries.some(s => s.name.trim());
       case 3: return skills.some(s => s.name.trim());
       case 4: return certCourses.some(c => c.title.trim());
       case 5: return customExperiences.some(e => e.title.trim());
@@ -1575,52 +1578,16 @@ const EducationalStatus = () => {
                     SUBJECT {String(i + 1).padStart(2, "0")}
                   </p>
 
-                  {/* ── Subject name inline dropdown ── */}
-                  <div className="border-2 border-gray-200 rounded-xl overflow-hidden bg-white mb-3">
-                    {/* Trigger */}
-                    <button
-                      type="button"
-                      onClick={() => toggleDropdown(nameKey)}
-                      className="w-full flex items-center justify-between px-4 py-4 text-left"
-                    >
-                      <span className={`text-[15px] font-medium ${entry.name ? "text-gray-800" : "text-gray-400"}`}>
-                        {entry.name || "Select subject"}
-                      </span>
-                      <svg
-                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${nameOpen ? "rotate-180" : ""}`}
-                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
+                  {/* ── Subject name typed input ── */}
+                  <input
+                    type="text"
+                    value={entry.name}
+                    onChange={e => updateSubject(i, "name", e.target.value)}
+                    placeholder="e.g. Mathematics, Physics, History…"
+                    autoComplete="off"
+                    className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400 mb-3"
+                  />
 
-                    {/* Expanded options list */}
-                    {nameOpen && (
-                      <div className="border-t border-gray-100 bg-white max-h-56 overflow-y-auto">
-                        {SUBJECT_NAMES.map(name => {
-                          const isSelected = entry.name === name;
-                          return (
-                            <button
-                              key={name}
-                              type="button"
-                              onClick={() => selectSubjectName(name)}
-                              className="w-full text-left px-4 py-2.5 flex items-center"
-                            >
-                              <span
-                                className={`text-[15px] font-medium rounded-md px-2 py-0.5 ${
-                                  isSelected
-                                    ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
-                                    : "text-gray-600 hover:text-gray-900"
-                                }`}
-                              >
-                                {name}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
 
                   {/* ── Grade type inline dropdown ── */}
                   <div className="border-2 border-gray-200 rounded-xl overflow-hidden bg-white mb-3">
