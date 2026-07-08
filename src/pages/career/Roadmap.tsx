@@ -434,10 +434,11 @@ export default function Roadmap() {
           <Button
             variant="outline" size="sm"
             onClick={() => {
+              setDemoMode(true);
               setCoachNote(MOCK_COACH_NOTE);
               setTherapistAdjust(MOCK_THERAPIST_ADJUST);
               setSmartNavApplied(true);
-              toast.success("Demo banners re-seeded");
+              toast.success("Demo mode on — seeded sample roadmaps");
             }}
           >
             Replay Demo
