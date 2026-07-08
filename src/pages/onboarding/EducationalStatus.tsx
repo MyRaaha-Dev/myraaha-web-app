@@ -281,6 +281,48 @@ const EducationalStatus = () => {
   // Subjects screen: which inline dropdown is open (e.g. "0-name", "1-grade")
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
+  // Real-time autosave of in-progress form state (survives reload / device switch)
+  useAutoDraft("onboarding:education", {
+    activeStep,
+    status, institution, boardType, stream, course, year,
+    subjectEntries, missedSubjectEntries, favSubjects,
+    skills, hasCerts, certs, hasProjects, projects,
+    activityTypes, activities, hasLead, leads,
+    preparing, helpWith, domains, sectors, curious,
+  });
+
+  // Rehydrate from local draft on first mount (before backend hydration lands)
+  useEffect(() => {
+    const d = readAutoDraft<any>("onboarding:education");
+    if (!d || Object.keys(d).length === 0) return;
+    if (d.status && !status) setStatus(d.status);
+    if (d.institution && !institution) setInstitution(d.institution);
+    if (d.boardType && !boardType) setBoardType(d.boardType);
+    if (d.stream && !stream) setStream(d.stream);
+    if (d.course && !course) setCourse(d.course);
+    if (d.year && !year) setYear(d.year);
+    if (Array.isArray(d.subjectEntries) && d.subjectEntries.length && !subjectEntries[0].name) setSubjectEntries(d.subjectEntries);
+    if (Array.isArray(d.missedSubjectEntries) && d.missedSubjectEntries.length && !missedSubjectEntries[0]) setMissedSubjectEntries(d.missedSubjectEntries);
+    if (Array.isArray(d.favSubjects) && d.favSubjects.length && !favSubjects[0]) setFavSubjects(d.favSubjects);
+    if (Array.isArray(d.skills) && d.skills.length && !skills[0].name) setSkills(d.skills);
+    if (typeof d.hasCerts === "boolean" && hasCerts === null) setHasCerts(d.hasCerts);
+    if (Array.isArray(d.certs) && d.certs.length && !certs[0].course_name) setCerts(d.certs);
+    if (typeof d.hasProjects === "boolean" && hasProjects === null) setHasProjects(d.hasProjects);
+    if (Array.isArray(d.projects) && d.projects.length && !projects[0].project_name) setProjects(d.projects);
+    if (Array.isArray(d.activityTypes) && d.activityTypes.length && !activityTypes.length) setActivityTypes(d.activityTypes);
+    if (Array.isArray(d.activities) && d.activities.length && !activities[0].title) setActivities(d.activities);
+    if (typeof d.hasLead === "boolean" && hasLead === null) setHasLead(d.hasLead);
+    if (Array.isArray(d.leads) && d.leads.length && !leads[0].position_title) setLeads(d.leads);
+    if (Array.isArray(d.preparing) && d.preparing.length && !preparing.length) setPreparing(d.preparing);
+    if (Array.isArray(d.helpWith) && d.helpWith.length && !helpWith.length) setHelpWith(d.helpWith);
+    if (Array.isArray(d.domains) && d.domains.length && !domains.length) setDomains(d.domains);
+    if (Array.isArray(d.sectors) && d.sectors.length && !sectors.length) setSectors(d.sectors);
+    if (d.curious && !curious) setCurious(d.curious);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+
+
   // Hydrate all education status, subjects, skills, certs, experiences, missed/fav subjects and review marks from backend
   useEffect(() => {
     if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
