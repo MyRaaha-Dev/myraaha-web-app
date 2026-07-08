@@ -730,7 +730,8 @@ const CuriosityCompass = () => {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const { recordSignal, recordMultipleSignals, recordTextSignals, getAggregatedSignals } = useUserSignals();
-  const [tab, setTab] = useState("assessment");
+  const _draft = readAutoDraft<{ tab: string; mode: string | null; currentPromptIndex: number; modePromptIndex: number }>("compass");
+  const [tab, setTab] = useState(_draft.tab ?? "assessment");
   const [showCelebration, setShowCelebration] = useState(true);
   const [showIntro, setShowIntro] = useState(() => {
     // Show intro only if user hasn't seen it
@@ -743,7 +744,8 @@ const CuriosityCompass = () => {
   const interestsDone = !!profile?.journey_responses?.interests_completed;
   const bothAssessmentsDone = discoveryDone && psychometricDone && interestsDone;
   const allThreeDone = bothAssessmentsDone;
-  const [mode, setMode] = useState<string | null>(null);
+  const [mode, setMode] = useState<string | null>(_draft.mode ?? null);
+
   const [careerCards, setCareerCards] = useState<any[]>([]);
   const [interactions, setInteractions] = useState<Record<string, string>>({});
   const [quests, setQuests] = useState<any[]>([]);
