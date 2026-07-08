@@ -765,7 +765,11 @@ const CuriosityCompass = () => {
   const startTimeRef = useRef<Record<string, number>>({});
 
   // New state for missing features
-  const [modePromptIndex, setModePromptIndex] = useState(0);
+  const [modePromptIndex, setModePromptIndex] = useState(_draft.modePromptIndex ?? 0);
+
+  // Autosave cursor state so users resume exactly where they left off
+  useAutoDraft("compass", { tab, mode, currentPromptIndex, modePromptIndex });
+
   const [modeResponses, setModeResponses] = useState<Record<number, any>>({});
   const [visualSelections, setVisualSelections] = useState<string[]>([]);
   const [showReflection, setShowReflection] = useState(false);
