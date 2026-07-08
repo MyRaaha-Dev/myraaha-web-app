@@ -61,8 +61,11 @@ export default function Roadmap() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
 
+  const _rmDraft = readAutoDraft<{ activeEntityId: string | null }>("roadmap");
   const [entities, setEntities] = useState<Entity[]>([]);
-  const [activeEntityId, setActiveEntityId] = useState<string | null>(null);
+  const [activeEntityId, setActiveEntityId] = useState<string | null>(_rmDraft.activeEntityId ?? null);
+  useAutoDraft("roadmap", { activeEntityId });
+
   const [steps, setSteps] = useState<Record<string, RoadmapStep[]>>({});
   const [loadingResources, setLoadingResources] = useState<Record<string, boolean>>({});
   const [loadingEntities, setLoadingEntities] = useState(true);
