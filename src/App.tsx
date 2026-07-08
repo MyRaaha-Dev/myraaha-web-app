@@ -47,9 +47,12 @@ import Dashboard from "./pages/Dashboard";
 import Insights from "./pages/Insights";
 // Career
 import CuriosityCompass from "./pages/career/CuriosityCompass";
+<<<<<<< Updated upstream
 import CareerNavigator from "./pages/career/CareerNavigator";
 import Roadmap from "./pages/career/Roadmap";
 import CareerMap from "./pages/career/CareerMap";
+=======
+>>>>>>> Stashed changes
 import SelfGraph from "./pages/career/SelfGraph";
 import LivingResume from "./pages/career/LivingResume";
 import Explore from "./pages/career/Explore";
@@ -129,6 +132,7 @@ const AppContent = () => {
       </AnimatePresence>
       <Toaster />
       <Sonner />
+<<<<<<< Updated upstream
       {/* Global reward popup + activity tracker — fire outside DashboardLayout too. */}
       <RewardCelebrationManager />
       <ActivityTracker />
@@ -193,6 +197,49 @@ const AppContent = () => {
             <Route path="career-navigator" element={<CareerNavigator />} />
             <Route path="roadmap" element={<Roadmap />} />
             <Route path="careermap" element={<CareerMap />} />
+=======
+      <BrowserRouter>
+        <AuthProvider>
+          <Routes>
+            <Route element={<div className="myraaha-landing-site"><Outlet /></div>}>
+              <Route path="/" element={<MyRaahaLanding />} />
+              {/* Landing site */}
+              <Route path="/about" element={<MyRaahaAbout />} />
+              <Route path="/services" element={<MyRaahaServices />} />
+              <Route path="/partnerships" element={<MyRaahaPartnerships />} />
+              <Route path="/insights" element={<MyRaahaInsights />} />
+              <Route path="/insights/:slug" element={<MyRaahaInsightsDetail />} />
+              <Route path="/careers" element={<MyRaahaCareers />} />
+              <Route path="/contact" element={<MyRaahaContact />} />
+              <Route path="/privacy" element={<MyRaahaPrivacy />} />
+              <Route path="/terms" element={<MyRaahaTerms />} />
+              <Route path="/cookies" element={<MyRaahaCookies />} />
+              
+              {/* Career Sub-Roles */}
+              <Route path="/careers/core-team" element={<CoreTeam />} />
+              <Route path="/careers/intern" element={<Intern />} />
+              <Route path="/careers/freelancer" element={<Freelancer />} />
+              <Route path="/careers/volunteer" element={<Volunteer />} />
+              <Route path="/careers/facilitator" element={<Facilitator />} />
+              <Route path="/careers/:roleId" element={<RoleDetails />} />
+            </Route>
+            
+            {/* Old routes archived */}
+            <Route element={<div className="myraaha-app"><Outlet /></div>}>
+            <Route path="/intro" element={<IntroSlides />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/guest" element={<GuestEntry />} />
+            <Route path="/verify-otp" element={<OTPVerification />} />
+            <Route path="/onboarding" element={<ProtectedRoute><Welcome /></ProtectedRoute>} />
+            <Route path="/onboarding/user-type" element={<ProtectedRoute><UserTypeSelection /></ProtectedRoute>} />
+            <Route path="/onboarding/journey" element={<ProtectedRoute><JourneyDiscovery /></ProtectedRoute>} />
+            <Route path="/onboarding/consent" element={<ProtectedRoute><ConsentStep /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+              <Route index element={<Dashboard />} />
+              <Route path="insights" element={<Insights />} />
+              {/* Career */}
+              <Route path="curiosity-compass" element={<CuriosityCompass />} />
+>>>>>>> Stashed changes
 
             <Route path="selfgraph" element={<SelfGraph />} />
             <Route path="living-resume" element={<LivingResume />} />

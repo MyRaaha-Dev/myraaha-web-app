@@ -13,12 +13,18 @@
     "test:watch": "cross-env NAPI_RS_FORCE_WASI=1 vitest"
   },
   "dependencies": {
+<<<<<<< Updated upstream
     "@capacitor/android": "8.4.1",
     "@capacitor/cli": "8.4.1",
     "@capacitor/core": "8.4.1",
     "@deck.gl/core": "^9.3.4",
     "@deck.gl/layers": "^9.3.4",
     "@deck.gl/react": "^9.3.4",
+=======
+    "@deck.gl/core": "^9.3.3",
+    "@deck.gl/layers": "^9.3.3",
+    "@deck.gl/react": "^9.3.3",
+>>>>>>> Stashed changes
     "@hookform/resolvers": "^3.10.0",
     "@lovable.dev/cloud-auth-js": "1.1.2",
     "@radix-ui/react-accordion": "^1.2.11",
@@ -55,9 +61,14 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "d3": "^7.9.0",
+<<<<<<< Updated upstream
     "d3-hierarchy": "^3.1.2",
     "date-fns": "^3.6.0",
     "deck.gl": "^9.3.4",
+=======
+    "date-fns": "^3.6.0",
+    "deck.gl": "^9.3.3",
+>>>>>>> Stashed changes
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.35.1",
     "input-otp": "^1.4.2",
