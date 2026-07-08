@@ -754,7 +754,7 @@ const CuriosityCompass = () => {
   const [questProgress, setQuestProgress] = useState<any[]>([]);
   const [activeQuest, setActiveQuest] = useState<any | null>(null);
   const [questResponses, setQuestResponses] = useState<Record<string, any>>({});
-  const [currentPromptIndex, setCurrentPromptIndex] = useState(0);
+  const [currentPromptIndex, setCurrentPromptIndex] = useState(_draft.currentPromptIndex ?? 0);
   const [domains, setDomains] = useState<any[]>([]);
   const [interests, setInterests] = useState<any[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
