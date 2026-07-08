@@ -102,11 +102,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       id: "mock-profile-id",
       user_id: "00000000-0000-0000-0000-000000000000",
       full_name: email.split("@")[0],
-      onboarding_status: "welcome",
+      onboarding_status: "complete",
       active_intent: "career",
-      completion_percentage: 10,
+      completion_percentage: 100,
       areas_of_focus: [],
-      journey_responses: {},
+      journey_responses: {
+        assessment_completed: true,
+        psychometric_completed: true,
+        interests_completed: true,
+      },
     } as any);
   };
 

@@ -1,0 +1,195 @@
+# Expanded Cartography & Data Architecture Plan: Academic & Exam Layers
+
+This document outlines the complete plan to parse, structure, inject, and render the newly provided academic and entrance exam dataset into the CareerMap UI module. 
+
+---
+
+## 1. Data Source Analysis
+
+Across the 17 sector-specific `_College_Intelligence.xlsx` files, we have identified 13 sheets containing rich educational data. Here is the column-by-column analysis of how they relate to the existing Career Map:
+
+| Sheet Name | Key Columns | Mapped Entity Type | Relationships Modeled |
+| :--- | :--- | :--- | :--- |
+| **`Entrance Exams`** | `Role Name`, `Entrance Exam Name`, `State / National`, `Gateway Level` | **Entrance Exam 🚧** | `Role` $\leftrightarrow$ `Exam` (required entry exam for a role) |
+| **`Top Colleges`** | `Role Name`, `College Name`, `University Affiliation`, `College Tier` | **College Landmark 🏛️** | `Role` $\leftrightarrow$ `College` (colleges offering the path) |
+| **`Courses & Degrees`** | `Role Name`, `Course / Degree` | **Degree Landmark 🎓** | `Role` $\leftrightarrow$ `Degree` (degrees required for role) |
+| **`Key Subjects`** | `Role Name`, `Subject` | Metadata Attribute | `Role` $\leftrightarrow$ `Subject` (essential role knowledge) |
+| **`Scholarships`** | `Role Name`, `Scholarship` | Reward Landmark 💰 | `Role` $\leftrightarrow$ `Scholarship` (funding pathways) |
+| **`Govt Bodies`** | `Role Name`, `Govt Body / Regulator` | Authority Landmark 🏛️ | `Role` $\leftrightarrow$ `Regulator` (governing standards) |
+| **`Certifications`** | `Role Name`, `Certification` | Skill Badge 🏅 | `Role` $\leftrightarrow$ `Certification` (industry validation) |
+| **`Stream Fitment`** | `Role Name`, `Mapped Department`, `Stream`, `Stream Fit Code` (BF/FF/NF) | **Academic Stream 🌊** | `Role` $\leftrightarrow$ `Department` $\leftrightarrow$ `High School Stream` |
+| **`Subject Fitment`** | `Role Name`, `Mapped Department`, `Stream`, `Subject`, `Subject Fit Code` | Metadata Attribute | `Department` $\leftrightarrow$ `Subject` (Prerequisite subjects) |
+| **`Dept Reference`** | `Mapped Department`, `Eligibility Summary`, `Board-wise Subject Requirement` | **University Department 🏫** | `Department` $\leftrightarrow$ `Board Requirements` |
+| **`Board Stream Fitment`** | `Board`, `Stream`, `Best Fit (BF)`, `Force Fit (FF)`, `No Fit (NF)` | **School Board 🛫** | `Board` $\leftrightarrow$ `Stream` |
+| **`Board Notes`** | `Board-Level Subject Fitment Note` | Metadata Attribute | `Board` $\leftrightarrow$ `Notes` (General regulations) |
+
+---
+
+## 2. Cartographic Placement Strategy & Metaphors
+
+To overlay these new concepts on the existing CareerMap (which spans a coordinates canvas from `x: 0` to `24000` and `y: 0` to `16000`), we will place them relative to their target career sectors to create a natural visual flow from school to college to job:
+
+### A. Transit Launchpads 🛫 (School Boards)
+*   **Coordinate Space:** Placed at the extreme western border (`x: 50` to `500`) of the map.
+*   **Metaphor:** "International Airports & Launchpads" representing where secondary students begin their journey.
+*   **Layout:** Vertically stacked along the left margin based on geography (e.g. CBSE/ICSE at the center, state boards distributed vertically).
+
+### B. Shipping Currents & Lanes 🚢 (Academic Families / Streams)
+*   **Coordinate Space:** Connect the launchpads on the west to the career continents on the east.
+*   **Metaphor:** "Ocean currents" flowing through the waterways between career continents.
+*   **Layout:** Rendered as styled flowing paths with arrows indicating student travel flow from school boards to exam checkpoints.
+
+### C. Transit Gates & Toll Checkpoints 🚧 (Entrance & General Exams)
+*   **Coordinate Space:** Placed on the roads leading directly into Cities (Domains) or Buildings (Pathways).
+*   **Metaphor:** "Canal locks or highway toll-booths."
+*   **Layout:** Located at the intersection of a career path segment. If a user's chosen stream is a "No Fit (NF)" or requires a specific entrance exam, the road is locked by a toll-gate icon.
+
+### D. Knowledge Hub Districts 🏫 (University Departments)
+*   **Coordinate Space:** Adjacent to the Campuses (Career Clusters) they feed.
+*   **Metaphor:** "University Campuses & Special Districts" (resembling green-tinted university boundaries in Google Maps).
+*   **Layout:** Enclosing coordinates using generated boundary polygons surrounding the associated career roles.
+
+---
+
+## 3. Data Pipeline Compiler (`generate_academic_data.cjs`)
+
+We will create a new file `generate_academic_data.cjs` which will run independently to extract and build the JSON payload `src/data/academic_exam_data.json`.
+
+```javascript
+/**
+ * generate_academic_data.cjs
+ * 
+ * Pipeline script to compile college, board, stream, and exam intelligence.
+ */
+const fs = require('fs');
+const path = require('path');
+const XLSX = require('xlsx');
+
+const EXTRA_DATA_DIR = path.join(__dirname, 'docs', '17 SECTORS WITH THEIR 17000+ JOB ROLES', 'extra data points files');
+const OUTPUT_FILE = path.join(__dirname, 'src', 'data', 'academic_exam_data.json');
+
+// Core mapping function
+(async () => {
+  const files = fs.readdirSync(EXTRA_DATA_DIR).filter(f => f.endsWith('.xlsx'));
+  
+  const boards = {};
+  const streams = {};
+  const exams = {};
+  const departments = {};
+  const colleges = {};
+  const scholarships = {};
+  
+  files.forEach(file => {
+    const filePath = path.join(EXTRA_DATA_DIR, file);
+    const workbook = XLSX.readFile(filePath);
+    
+    // 1. Process School Boards & Stream Fitments
+    if (workbook.SheetNames.includes('Board Stream Fitment')) {
+      const boardData = XLSX.utils.sheet_to_json(workbook.Sheets['Board Stream Fitment']);
+      boardData.forEach(row => {
+        const boardName = row['Board'];
+        if (!boards[boardName]) {
+          boards[boardName] = { name: boardName, type: 'board', streams: [] };
+        }
+        boards[boardName].streams.push({
+          stream: row['Stream'],
+          bestFit: row['Best Fit (BF) Subjects'],
+          forceFit: row['Force Fit (FF) Subjects'],
+          noFit: row['No Fit (NF) Subjects']
+        });
+      });
+    }
+
+    // 2. Process Entrance Exams
+    if (workbook.SheetNames.includes('Entrance Exams')) {
+      const examData = XLSX.utils.sheet_to_json(workbook.Sheets['Entrance Exams']);
+      examData.forEach(row => {
+        const examName = row['Entrance Exam Name'];
+        if (examName) {
+          if (!exams[examName]) {
+            exams[examName] = {
+              name: examName,
+              type: 'exam',
+              scope: row['State / National'],
+              level: row['Gateway Level'],
+              roles: []
+            };
+          }
+          exams[examName].roles.push(row['Role Name']);
+        }
+      });
+    }
+
+    // 3. Process Mapped University Departments & Eligibility Summary
+    if (workbook.SheetNames.includes('Dept Reference')) {
+      const deptData = XLSX.utils.sheet_to_json(workbook.Sheets['Dept Reference']);
+      deptData.forEach(row => {
+        const deptName = row['Mapped Department'];
+        if (deptName && !departments[deptName]) {
+          departments[deptName] = {
+            name: deptName,
+            type: 'department',
+            eligibility: row['Eligibility Summary'],
+            boardRequirement: row['Board-wise Subject Requirement']
+          };
+        }
+      });
+    }
+
+    // 4. Process Top Colleges
+    if (workbook.SheetNames.includes('Top Colleges')) {
+      const collegeData = XLSX.utils.sheet_to_json(workbook.Sheets['Top Colleges']);
+      collegeData.forEach(row => {
+        const collegeName = row['College Name'];
+        if (collegeName) {
+          if (!colleges[collegeName]) {
+            colleges[collegeName] = {
+              name: collegeName,
+              type: 'college',
+              affiliation: row['University Affiliation'],
+              tier: row['College Tier'],
+              associatedRoles: []
+            };
+          }
+          colleges[collegeName].associatedRoles.push(row['Role Name']);
+        }
+      });
+    }
+  });
+
+  // Write structured output to disk
+  fs.writeFileSync(OUTPUT_FILE, JSON.stringify({
+    boards: Object.values(boards),
+    streams: Object.values(streams),
+    exams: Object.values(exams),
+    departments: Object.values(departments),
+    colleges: Object.values(colleges)
+  }, null, 2));
+  console.log("Successfully compiled academic data models!");
+})();
+```
+
+---
+
+## 4. Frontend Integration Plan (Additive)
+
+To integrate these entities in real-time in `CareerMap.tsx` without affecting current performance or structure, we will follow these guidelines:
+
+### A. State Additions
+1. **Academic Settings State:** Add selected stream and high school board in the profile/onboarding:
+   - `const [selectedUserBoard, setSelectedUserBoard] = useState<string>("CBSE");`
+   - `const [selectedUserStream, setSelectedUserStream] = useState<string>("Science – PCM");`
+2. **Visual Toggle State:** Toggle showing the academic route overlay:
+   - `const [showAcademicOverlay, setShowAcademicOverlay] = useState<boolean>(false);`
+
+### B. Map Canvas Render Additions
+1. **Launchpads (Boards):** Render simple terminal icons on the left-side border if `showAcademicOverlay` is true.
+2. **Entrance Exam Gates:** Render Gate icons on the road paths based on the `exams` array in the compiled data.
+3. **Knowledge Hubs:** Draw transparent shaded polygon overlays enclosing target role coordinate coordinates using department details.
+4. **Road Locks:** Highlight roads in red if they require an entrance exam or stream matching, and in green if they match the user's current board stream.
+
+### C. Sidebar Details Integration
+1. **Academic Prep Tab:** Update the existing "Exam Gates" or "Education Paths" tab to pull directly from the newly compiled `exams`, `colleges`, and `departments` datasets, displaying:
+   - Specific entrance exam syllabus and eligibility.
+   - Recommended colleges (Tier-1/2/3).
+   - Scholarship links and certifications.
