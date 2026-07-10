@@ -16,6 +16,7 @@ import { safeRedirect } from "@/lib/security/redirectGuard";
 
 const onboardingRoutes: Record<string, string> = {
   welcome: "/onboarding",
+  demographics_intro: "/onboarding/demographics-intro",
   user_type: "/onboarding/user-type",
   journey_discovery: "/onboarding/demographics",
   educational_status: "/onboarding/education",

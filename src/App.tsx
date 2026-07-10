@@ -36,6 +36,7 @@ import RegisterPhone from "./pages/RegisterPhone";
 import VerifyPhone from "./pages/VerifyPhone";
 import GuestEntry from "./pages/GuestEntry";
 import Welcome from "./pages/onboarding/Welcome";
+import DemographicsIntro from "./pages/onboarding/DemographicsIntro";
 import UserTypeSelection from "./pages/onboarding/UserTypeSelection";
 import ConsentStep from "./pages/onboarding/ConsentStep";
 import JourneyDiscovery from "./pages/onboarding/JourneyDiscovery";
