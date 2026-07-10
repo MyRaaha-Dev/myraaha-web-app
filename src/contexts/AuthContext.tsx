@@ -114,16 +114,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             window.location.replace("/auth?mode=signin");
           });
         } else {
-          // If a simulated session exists, don't clear it
-          const simulatedEmail = localStorage.getItem("myraaha_simulated_user");
-          if (simulatedEmail) {
-            simulateLogin(simulatedEmail);
-          } else {
-            setSession(null);
-            setUser(null);
-            setProfile(null);
-            if (stopTimers) { stopTimers(); stopTimers = null; }
-          }
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          if (stopTimers) { stopTimers(); stopTimers = null; }
         }
       }
     );
@@ -137,10 +131,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setIsReady(true);
         });
       } else {
-        const simulatedEmail = localStorage.getItem("myraaha_simulated_user");
-        if (simulatedEmail) {
-          simulateLogin(simulatedEmail);
-        }
         setLoading(false);
         setIsReady(true);
       }
