@@ -54,7 +54,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
   refreshProfile: () => Promise<void>;
-  simulateLogin: (email: string) => void;
+  simulateLogin?: (email: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -85,34 +85,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (user) await fetchProfile(user.id);
   };
 
-  const simulateLogin = (email: string) => {
-    localStorage.setItem("myraaha_simulated_user", email);
-    const mockUser = {
-      id: "00000000-0000-0000-0000-000000000000",
-      email,
-      user_metadata: { full_name: email.split("@")[0] }
-    } as any;
-    const mockSession = {
-      user: mockUser,
-      access_token: "mock-token",
-    } as any;
-    setSession(mockSession);
-    setUser(mockUser);
-    setProfile({
-      id: "mock-profile-id",
-      user_id: "00000000-0000-0000-0000-000000000000",
-      full_name: email.split("@")[0],
-      onboarding_status: "complete",
-      active_intent: "career",
-      completion_percentage: 100,
-      areas_of_focus: [],
-      journey_responses: {
-        assessment_completed: true,
-        psychometric_completed: true,
-        interests_completed: true,
-      },
-    } as any);
-  };
+  // Removed: fabricated/mock sessions previously allowed a client to bypass
+  // real Supabase authentication and enter protected routes. All sessions
+  // must now come from Supabase Auth (onAuthStateChange / getSession).
+  // Purge any legacy simulated-session flag from prior builds.
+  try { localStorage.removeItem("myraaha_simulated_user"); } catch {}
+  const simulateLogin = undefined as unknown as (email: string) => void;
 
   useEffect(() => {
     let stopTimers: (() => void) | null = null;
