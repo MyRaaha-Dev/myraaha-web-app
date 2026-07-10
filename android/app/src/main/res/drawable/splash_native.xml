@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android native splash screen drawable.
+  This is shown briefly while the WebView initializes.
+  After the WebView loads, the app immediately navigates to /welcome (MobileWelcome)
+  which shows the full cinematic background image.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deep dark background matching MobileWelcome's overlay tone -->
+    <item android:drawable="@color/splashBackground" />
+    <!-- Centered logo icon -->
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/ic_launcher_background"
+            android:tileMode="disabled" />
+    </item>
+</layer-list>

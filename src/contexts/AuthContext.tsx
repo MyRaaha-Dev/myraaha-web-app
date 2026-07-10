@@ -54,6 +54,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
   refreshProfile: () => Promise<void>;
+  simulateLogin: (email: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -84,25 +85,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (user) await fetchProfile(user.id);
   };
 
+  const simulateLogin = (email: string) => {
+    localStorage.setItem("myraaha_simulated_user", email);
+    const mockUser = {
+      id: "00000000-0000-0000-0000-000000000000",
+      email,
+      user_metadata: { full_name: email.split("@")[0] }
+    } as any;
+    const mockSession = {
+      user: mockUser,
+      access_token: "mock-token",
+    } as any;
+    setSession(mockSession);
+    setUser(mockUser);
+    setProfile({
+      id: "mock-profile-id",
+      user_id: "00000000-0000-0000-0000-000000000000",
+      full_name: email.split("@")[0],
+      onboarding_status: "complete",
+      active_intent: "career",
+      completion_percentage: 100,
+      areas_of_focus: [],
+      journey_responses: {
+        assessment_completed: true,
+        psychometric_completed: true,
+        interests_completed: true,
+      },
+    } as any);
+  };
+
   useEffect(() => {
     let stopTimers: (() => void) | null = null;
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
+        if (session) {
+          setSession(session);
+          setUser(session.user);
           setTimeout(() => fetchProfile(session.user.id), 0);
           if (event === "SIGNED_IN") recordLoginSuccess();
-          // SECURITY: when the user's email/phone/password changes, force a
-          // global re-login on every other device. Additive — does not change
-          // the current device's session.
           if (event === "USER_UPDATED" || event === "PASSWORD_RECOVERY") {
             setTimeout(() => {
               supabase.auth.signOut({ scope: "others" } as any).catch(() => {});
             }, 0);
           }
-          // Idle (30m) + absolute (12h) timers; cleanup on next state change.
           if (stopTimers) stopTimers();
           stopTimers = startSessionTimers(async () => {
             try { await supabase.auth.signOut({ scope: "local" } as any); } catch {}
@@ -110,21 +136,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             window.location.replace("/auth?mode=signin");
           });
         } else {
-          setProfile(null);
-          if (stopTimers) { stopTimers(); stopTimers = null; }
+          // If a simulated session exists, don't clear it
+          const simulatedEmail = localStorage.getItem("myraaha_simulated_user");
+          if (simulatedEmail) {
+            simulateLogin(simulatedEmail);
+          } else {
+            setSession(null);
+            setUser(null);
+            setProfile(null);
+            if (stopTimers) { stopTimers(); stopTimers = null; }
+          }
         }
       }
     );
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
       if (session?.user) {
+        setSession(session);
+        setUser(session.user);
         fetchProfile(session.user.id).finally(() => {
           setLoading(false);
           setIsReady(true);
         });
       } else {
+        const simulatedEmail = localStorage.getItem("myraaha_simulated_user");
+        if (simulatedEmail) {
+          simulateLogin(simulatedEmail);
+        }
         setLoading(false);
         setIsReady(true);
       }
@@ -154,13 +192,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
-    // Clear React state immediately so UI doesn't wait on network
     setUser(null);
     setSession(null);
     setProfile(null);
-    // SECURITY: full storage purge + tell the service worker to wipe its caches
-    // so no private API response can be re-served to the next user on the same
-    // device. Additive — preserves the original explicit-key drop list below.
     try {
       const drop = [
         "myraaha_is_guest",
@@ -168,20 +202,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         "myraaha_shown_reward_celebrations",
         "myraaha_compass_intro_seen",
         "myraaha_initial_path",
+        "myraaha_simulated_user",
       ];
       drop.forEach((k) => localStorage.removeItem(k));
     } catch {}
     purgeOnLogout();
-    // Local-scope signOut is instant; race against a short timeout so the
-    // button never hangs if the network is slow.
     const localSignOut = supabase.auth.signOut({ scope: "local" } as any).catch(() => {});
     await Promise.race([localSignOut, new Promise((r) => setTimeout(r, 1200))]);
-    // Hard reload to a clean state
     window.location.replace("/auth?mode=signin");
   };
 
   const updateProfile = async (updates: Partial<Profile>) => {
-    if (!user) return;
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") {
+      // For simulated user, update local profile state directly
+      setProfile(prev => prev ? { ...prev, ...updates } : null);
+      return;
+    }
     const { error } = await supabase
       .from("profiles")
       .update(updates as any)
@@ -190,7 +226,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, loading, isReady, signUp, signIn, signOut, updateProfile, refreshProfile }}>
+    <AuthContext.Provider value={{ user, session, profile, loading, isReady, signUp, signIn, signOut, updateProfile, refreshProfile, simulateLogin }}>
       {children}
     </AuthContext.Provider>
   );

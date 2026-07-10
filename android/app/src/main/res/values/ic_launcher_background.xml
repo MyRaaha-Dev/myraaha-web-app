@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Deep dark navy-purple — matches MobileWelcome bottom overlay for seamless transition -->
+    <color name="splashBackground">#0A041E</color>
+    <color name="colorPrimary">#5500CB</color>
+    <color name="colorPrimaryDark">#3A0090</color>
+    <color name="colorAccent">#FFD700</color>
 </resources>

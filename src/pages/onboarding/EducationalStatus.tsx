@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useAutoDraft, readAutoDraft } from "@/hooks/useAutoDraft";
+
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,9 +12,12 @@ import { toast } from "sonner";
 import {
   ArrowRight, ArrowLeft, GraduationCap, Building2, BookOpen, Layers,
   Sparkles, Trophy, Users, Target, Compass, Plus, X, CheckCircle2,
+  ChevronLeft, Clock, Contact, Heart, Brain, Briefcase, PenTool
 } from "lucide-react";
 import OnboardingProgressBar from "@/components/onboarding/OnboardingProgressBar";
 import OnboardingRewardBanner from "@/components/onboarding/OnboardingRewardBanner";
+import educationStatusIntroImg from "@/assets/education_status_intro.png";
+import everythingElseIntroImg from "@/assets/everything_else_intro.png";
 
 // ─── Option lists ────────────────────────────────────────────────────────
 const STATUS_OPTIONS = [
@@ -74,6 +79,35 @@ interface CertItem { course_name: string; platform: string; completion_year: str
 interface ProjectItem { project_name: string; description: string; skills_used: string; link: string }
 interface ActivityItem { activity_type: string; title: string; role: string; year: string; achievement: string }
 interface LeadItem { position_title: string; organization: string; duration: string; description: string }
+interface CustomExperienceItem {
+  title: string;
+  category: string;
+  domain: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+}
+
+interface CertCourseItem {
+  title: string;
+  category: string;
+  domain: string;
+  startDate: string;
+  endDate: string;
+  learnings: string;
+}
+
+interface SubjectEntry { name: string; gradeType: string; score: string }
+
+const SUBJECT_NAMES = [
+  "Mathematics", "Science", "Social Science", "English", "Hindi",
+  "Physics", "Chemistry", "Biology", "History", "Geography",
+  "Political Science", "Economics", "Business Studies", "Accountancy",
+  "Computer Science", "Information Technology", "Physical Education",
+  "Art & Craft", "Music", "Sanskrit", "French", "German", "Other"
+];
+
+const GRADE_TYPES = ["GPA", "Percentage", "CGPA", "Grade (A/B/C/D)", "Marks"];
 
 // ─── Reusable bits ───────────────────────────────────────────────────────
 const Chip = ({ active, onClick, children }: any) => (
@@ -105,16 +139,106 @@ const SectionHeader = ({ icon: Icon, title, subtitle }: any) => (
 
 const SECTION_LABELS = [
   "Academic Status", "Stream / Course", "Subjects", "Skills",
-  "Certifications", "Projects", "Activities", "Leadership",
-  "Goals", "Future Interests",
+  "Certifications", "Experiences", "Goals",
 ];
 
 // ─── Main component ──────────────────────────────────────────────────────
+// Onboarding Educational Status flow
 const EducationalStatus = () => {
   const { user, updateProfile } = useAuth();
   const navigate = useNavigate();
-  const [section, setSection] = useState(0);
+  const { sectionName } = useParams<{ sectionName?: string }>();
+  const activeStep = sectionName || "intro";
+
+  const showIntro = activeStep === "intro";
+  const showMissedSubjects = activeStep === "missed-subjects";
+  const showFavSubjects = activeStep === "favorite-subjects";
+  const showSkillsIntro = activeStep === "skills-intro";
+  const showExperienceIntro = activeStep === "experience-intro";
+
+  let section = 0;
+  if (activeStep === "status") section = 0;
+  else if (activeStep === "stream") section = 1;
+  else if (activeStep === "subjects" || activeStep === "missed-subjects" || activeStep === "favorite-subjects") section = 2;
+  else if (activeStep === "skills-intro" || activeStep === "skills") section = 3;
+  else if (activeStep === "certifications") section = 4;
+  else if (activeStep === "experience-intro" || activeStep === "experience") section = 5;
+  else if (activeStep === "help-needed") section = 6;
+
+  const [skippedExperiences, setSkippedExperiences] = useState(false);
+  const [customExperiences, setCustomExperiences] = useState<CustomExperienceItem[]>([
+    { title: "", category: "", domain: "", startDate: "", endDate: "", description: "" }
+  ]);
+  const [certCourses, setCertCourses] = useState<CertCourseItem[]>([
+    { title: "", category: "", domain: "", startDate: "", endDate: "", learnings: "" }
+  ]);
   const [submitting, setSubmitting] = useState(false);
+
+  const [markedKeys, setMarkedKeys] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  const getCurrentQuestionKey = () => {
+    if (section === 0) return "performance-q1";
+    if (section === 1) return "performance-q2";
+    if (section === 2) return "performance-q3";
+    if (section === 3) return "everything-q1";
+    if (section === 4) return "everything-q2";
+    if (section === 5) return "everything-q3";
+    if (section === 6) return "everything-q4";
+    if (section === 7) return "everything-q5";
+    return "";
+  };
+
+  const handleMarkForReview = async () => {
+    const key = getCurrentQuestionKey();
+    if (!key) return;
+
+    const marked = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+    let nextMarked;
+    const isAlreadyMarked = marked.includes(key);
+    if (isAlreadyMarked) {
+      nextMarked = marked.filter((k: string) => k !== key);
+      toast.success("Unmarked from review");
+    } else {
+      nextMarked = [...marked, key];
+      toast.success("Marked for review");
+    }
+    localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(nextMarked));
+    setMarkedKeys(nextMarked);
+
+    // Persist to backend
+    if (user && user.id !== "00000000-0000-0000-0000-000000000000") {
+      try {
+        if (isAlreadyMarked) {
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("question_key", key);
+        } else {
+          const sectionMatch = key.match(/^([a-z]+)-q(\d+)$/);
+          const sectionMap: Record<string, number> = {
+            discovery: 1, performance: 2, psychographics: 3, everything: 4,
+          };
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .upsert({
+              user_id: user.id,
+              question_key: key,
+              section_id: sectionMatch ? (sectionMap[sectionMatch[1]] ?? 0) : 0,
+              question_number: sectionMatch ? parseInt(sectionMatch[2], 10) : null,
+            }, { onConflict: "user_id,question_key" });
+        }
+      } catch (e) {
+        console.error("Failed to sync review mark", e);
+      }
+    }
+  };
 
   // 1. Status
   const [status, setStatus] = useState("");
@@ -124,12 +248,15 @@ const EducationalStatus = () => {
   const [stream, setStream] = useState("");
   const [course, setCourse] = useState("");
   const [year, setYear] = useState("");
-  // 3. Subjects
-  const [currentSubjects, setCurrentSubjects] = useState<string[]>([""]);
-  const [favSubjects, setFavSubjects] = useState<string[]>([]);
-  const [hardSubjects, setHardSubjects] = useState<string[]>([]);
-  const [favDraft, setFavDraft] = useState("");
-  const [hardDraft, setHardDraft] = useState("");
+  // 3. Subjects — new structured state (name + gradeType + score)
+  const [subjectEntries, setSubjectEntries] = useState<SubjectEntry[]>([
+    { name: "", gradeType: "", score: "" }
+  ]);
+  // Missed subjects state
+  const [missedSubjectEntries, setMissedSubjectEntries] = useState<string[]>([""]);
+  const [favSubjects, setFavSubjects] = useState<string[]>([""]);
+  const [hardSubjects] = useState<string[]>([]);
+
   // 4. Skills
   const [skills, setSkills] = useState<SkillItem[]>([{ name: "", confidence: "" }]);
   // 5. Certifications
@@ -151,6 +278,173 @@ const EducationalStatus = () => {
   const [domains, setDomains] = useState<string[]>([]);
   const [sectors, setSectors] = useState<string[]>([]);
   const [curious, setCurious] = useState("");
+  // Subjects screen: which inline dropdown is open (e.g. "0-name", "1-grade")
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // Real-time autosave of in-progress form state (survives reload / device switch)
+  useAutoDraft("onboarding:education", {
+    activeStep,
+    status, institution, boardType, stream, course, year,
+    subjectEntries, missedSubjectEntries, favSubjects,
+    skills, hasCerts, certs, hasProjects, projects,
+    activityTypes, activities, hasLead, leads,
+    preparing, helpWith, domains, sectors, curious,
+  });
+
+  // Rehydrate from local draft on first mount (before backend hydration lands)
+  useEffect(() => {
+    const d = readAutoDraft<any>("onboarding:education");
+    if (!d || Object.keys(d).length === 0) return;
+    if (d.status && !status) setStatus(d.status);
+    if (d.institution && !institution) setInstitution(d.institution);
+    if (d.boardType && !boardType) setBoardType(d.boardType);
+    if (d.stream && !stream) setStream(d.stream);
+    if (d.course && !course) setCourse(d.course);
+    if (d.year && !year) setYear(d.year);
+    if (Array.isArray(d.subjectEntries) && d.subjectEntries.length && !subjectEntries[0].name) setSubjectEntries(d.subjectEntries);
+    if (Array.isArray(d.missedSubjectEntries) && d.missedSubjectEntries.length && !missedSubjectEntries[0]) setMissedSubjectEntries(d.missedSubjectEntries);
+    if (Array.isArray(d.favSubjects) && d.favSubjects.length && !favSubjects[0]) setFavSubjects(d.favSubjects);
+    if (Array.isArray(d.skills) && d.skills.length && !skills[0].name) setSkills(d.skills);
+    if (typeof d.hasCerts === "boolean" && hasCerts === null) setHasCerts(d.hasCerts);
+    if (Array.isArray(d.certs) && d.certs.length && !certs[0].course_name) setCerts(d.certs);
+    if (typeof d.hasProjects === "boolean" && hasProjects === null) setHasProjects(d.hasProjects);
+    if (Array.isArray(d.projects) && d.projects.length && !projects[0].project_name) setProjects(d.projects);
+    if (Array.isArray(d.activityTypes) && d.activityTypes.length && !activityTypes.length) setActivityTypes(d.activityTypes);
+    if (Array.isArray(d.activities) && d.activities.length && !activities[0].title) setActivities(d.activities);
+    if (typeof d.hasLead === "boolean" && hasLead === null) setHasLead(d.hasLead);
+    if (Array.isArray(d.leads) && d.leads.length && !leads[0].position_title) setLeads(d.leads);
+    if (Array.isArray(d.preparing) && d.preparing.length && !preparing.length) setPreparing(d.preparing);
+    if (Array.isArray(d.helpWith) && d.helpWith.length && !helpWith.length) setHelpWith(d.helpWith);
+    if (Array.isArray(d.domains) && d.domains.length && !domains.length) setDomains(d.domains);
+    if (Array.isArray(d.sectors) && d.sectors.length && !sectors.length) setSectors(d.sectors);
+    if (d.curious && !curious) setCurious(d.curious);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+
+
+  // Hydrate all education status, subjects, skills, certs, experiences, missed/fav subjects and review marks from backend
+  useEffect(() => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    (async () => {
+      try {
+        const [
+          eduStatusRes,
+          subjectsRes,
+          skillsRes,
+          certsRes,
+          projectsRes,
+          activitiesRes,
+          leadershipRes,
+          missedRes,
+          favRes,
+          marksRes
+        ] = await Promise.all([
+          (supabase as any).from("user_education_status").select("*").eq("user_id", user.id).maybeSingle(),
+          (supabase as any).from("user_subjects").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_skills_profile").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_certifications").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_projects_profile").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_activities").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_leadership").select("*").eq("user_id", user.id),
+          (supabase as any).from("user_missed_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_favorite_subjects").select("subject_name,position").eq("user_id", user.id).order("position", { ascending: true }),
+          (supabase as any).from("user_onboarding_review_marks").select("question_key").eq("user_id", user.id),
+        ]);
+
+        if (eduStatusRes.data) {
+          const d = eduStatusRes.data;
+          if (d.educational_status) setStatus(d.educational_status);
+          if (d.institution_name) setInstitution(d.institution_name);
+          if (d.board_or_university_type) setBoardType(d.board_or_university_type);
+          if (d.stream) setStream(d.stream);
+          if (d.course_program) setCourse(d.course_program);
+          if (d.year_of_study) setYear(d.year_of_study);
+          if (d.prepping_for) setPreparing(d.prepping_for);
+          if (d.looking_for_help) setHelpWith(d.looking_for_help);
+          if (d.career_domains) setDomains(d.career_domains);
+          if (d.curious_careers) setCurious(d.curious_careers);
+        }
+
+        if (subjectsRes.data?.length) {
+          const loaded = subjectsRes.data
+            .filter((r: any) => r.relation === "current")
+            .map((r: any) => {
+              const parts = r.subject_name.split("|");
+              return {
+                name: parts[0] || "",
+                gradeType: parts[1] || "",
+                score: parts[2] || ""
+              };
+            });
+          if (loaded.length) setSubjectEntries(loaded);
+        }
+
+        if (skillsRes.data?.length) {
+          setSkills(skillsRes.data.map((r: any) => ({
+            name: r.skill_name || "",
+            confidence: r.confidence || ""
+          })));
+        }
+
+        if (certsRes.data?.length) {
+          setCertCourses(certsRes.data.map((r: any) => ({
+            title: r.course_name || "",
+            category: "Certification / Course",
+            domain: r.platform || "",
+            startDate: "",
+            endDate: r.completion_year ? `01/12/${r.completion_year}` : "",
+            learnings: ""
+          })));
+        }
+
+        const loadedProjects = projectsRes.data?.map((r: any) => ({
+          title: r.project_name || "",
+          category: "Project",
+          domain: "",
+          startDate: "",
+          endDate: "",
+          description: r.description || ""
+        })) || [];
+
+        const loadedActivities = activitiesRes.data?.map((r: any) => ({
+          title: r.title || "",
+          category: "Activity / Exposure",
+          domain: r.activity_type || "",
+          startDate: "",
+          endDate: r.year ? `01/12/${r.year}` : "",
+          description: r.role || ""
+        })) || [];
+
+        const loadedLeadership = leadershipRes.data?.map((r: any) => ({
+          title: r.position_title || "",
+          category: "Leadership",
+          domain: r.organization || "",
+          startDate: r.duration?.split(" - ")[0] || "",
+          endDate: r.duration?.split(" - ")[1] || "",
+          description: r.description || ""
+        })) || [];
+
+        const combinedExp = [...loadedProjects, ...loadedActivities, ...loadedLeadership];
+        if (combinedExp.length) {
+          setCustomExperiences(combinedExp);
+        }
+
+        if (missedRes.data?.length) setMissedSubjectEntries(missedRes.data.map((r: any) => r.subject_name));
+        if (favRes.data?.length) setFavSubjects(favRes.data.map((r: any) => r.subject_name));
+        if (marksRes.data?.length) {
+          const dbKeys = marksRes.data.map((r: any) => r.question_key);
+          const localKeys = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+          const merged = Array.from(new Set([...localKeys, ...dbKeys]));
+          setMarkedKeys(merged);
+          localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
+        }
+      } catch (e) {
+        console.error("Failed to hydrate onboarding data", e);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const total = SECTION_LABELS.length;
   const progressPct = 55 + Math.round((section / total) * 30);
@@ -165,38 +459,247 @@ const EducationalStatus = () => {
 
   // Validation per section
   const canNext = () => {
+    if (activeStep === "intro" || activeStep === "skills-intro" || activeStep === "experience-intro") return true;
     switch (section) {
       case 0: return !!status && institution.trim().length > 0;
       case 1:
         if (showStream) return !!stream;
         if (showCourseYear) return course.trim().length > 0 && !!year;
         return true;
-      case 2: return currentSubjects.some(s => s.trim()) && favSubjects.length > 0;
+      case 2:
+        // "missed-subjects" and "favorite-subjects" are optional — always allow Continue.
+        if (activeStep === "missed-subjects" || activeStep === "favorite-subjects") return true;
+        return subjectEntries.some(s => s.name.trim());
       case 3: return skills.some(s => s.name.trim());
-      case 4: return hasCerts !== null;
-      case 5: return hasProjects !== null;
-      case 6: return true;
-      case 7: return hasLead !== null;
-      case 8: return helpWith.length > 0;
-      case 9: return domains.length > 0 && sectors.length > 0;
+      case 4: return certCourses.some(c => c.title.trim());
+      case 5: return customExperiences.some(e => e.title.trim());
+      case 6: return helpWith.length > 0;
+      case 7: return domains.length > 0 && sectors.length > 0;
       default: return true;
     }
   };
 
-  const goNext = () => {
-    if (!canNext()) return;
-    // skip Section 1 (stream/course) when neither condition applies
-    if (section === 0 && !(status === "class_11" || status === "class_12" || status === "undergraduate" || status === "diploma")) {
-      setSection(2);
-      return;
+  const saveStepData = async (step: string) => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    try {
+      if (step === "status" || step === "stream") {
+        await (supabase as any).from("user_education_status").upsert({
+          user_id: user.id,
+          educational_status: status,
+          institution_name: institution.trim() || null,
+          board_or_university_type: boardType || null,
+          stream: showStream ? stream : null,
+          course_program: showCourseYear ? course.trim() : null,
+          year_of_study: showCourseYear ? year : null,
+        }, { onConflict: "user_id" });
+      } 
+      else if (step === "subjects") {
+        await (supabase as any).from("user_subjects").delete().eq("user_id", user.id);
+        const subjectRows = [
+          ...subjectEntries.filter(s => s.name.trim()).map(s => ({
+            user_id: user.id,
+            subject_name: `${s.name.trim()}|${s.gradeType}|${s.score.trim()}`,
+            relation: "current",
+          })),
+          ...hardSubjects.map(s => ({ user_id: user.id, subject_name: s, relation: "difficult" })),
+        ];
+        if (subjectRows.length) await (supabase as any).from("user_subjects").insert(subjectRows);
+      } 
+      else if (step === "missed-subjects") {
+        await (supabase as any).from("user_missed_subjects").delete().eq("user_id", user.id);
+        const missedRows = missedSubjectEntries
+          .map((s, i) => ({ raw: s.trim(), position: i }))
+          .filter(x => x.raw.length > 0)
+          .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+        if (missedRows.length) await (supabase as any).from("user_missed_subjects").insert(missedRows);
+      } 
+      else if (step === "favorite-subjects") {
+        await (supabase as any).from("user_favorite_subjects").delete().eq("user_id", user.id);
+        const favRows = favSubjects
+          .map((s, i) => ({ raw: s.trim(), position: i }))
+          .filter(x => x.raw.length > 0)
+          .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+        if (favRows.length) await (supabase as any).from("user_favorite_subjects").insert(favRows);
+      } 
+      else if (step === "skills") {
+        await (supabase as any).from("user_skills_profile").delete().eq("user_id", user.id);
+        const skillRows = skills.filter(s => s.name.trim()).map(s => ({
+          user_id: user.id, skill_name: s.name.trim(), confidence: s.confidence || null,
+        }));
+        if (skillRows.length) await (supabase as any).from("user_skills_profile").insert(skillRows);
+      } 
+      else if (step === "certifications") {
+        await (supabase as any).from("user_certifications").delete().eq("user_id", user.id);
+        const certRows = certCourses
+          .filter(c => c.title.trim())
+          .map(c => ({
+            user_id: user.id,
+            course_name: c.title.trim(),
+            platform: c.domain || null,
+            completion_year: c.endDate.split("/").pop() || null,
+          }));
+        if (certRows.length) await (supabase as any).from("user_certifications").insert(certRows);
+      } 
+      else if (step === "experience") {
+        // Projects
+        await (supabase as any).from("user_projects_profile").delete().eq("user_id", user.id);
+        const projectRows = customExperiences
+          .filter(e => e.category === "Project" && e.title.trim())
+          .map(e => ({
+            user_id: user.id,
+            project_name: e.title.trim(),
+            description: e.description.trim() || null,
+            skills_used: [],
+            link: null,
+          }));
+        if (projectRows.length) await (supabase as any).from("user_projects_profile").insert(projectRows);
+
+        // Activities
+        await (supabase as any).from("user_activities").delete().eq("user_id", user.id);
+        const actRows = customExperiences
+          .filter(e => e.category === "Activity / Exposure" && e.title.trim())
+          .map(e => ({
+            user_id: user.id,
+            activity_type: e.domain || "Other",
+            title: e.title.trim(),
+            role: e.description.trim() || null,
+            year: e.endDate.split("/").pop() || null,
+            achievement: null,
+          }));
+        if (actRows.length) await (supabase as any).from("user_activities").insert(actRows);
+
+        // Leadership
+        await (supabase as any).from("user_leadership").delete().eq("user_id", user.id);
+        const leadRows = customExperiences
+          .filter(e => e.category === "Leadership" && e.title.trim())
+          .map(e => ({
+            user_id: user.id,
+            position_title: e.title.trim(),
+            organization: e.domain || null,
+            duration: `${e.startDate} - ${e.endDate}`,
+            description: e.description.trim() || null,
+          }));
+        if (leadRows.length) await (supabase as any).from("user_leadership").insert(leadRows);
+
+        // Generic experiences
+        const certExperiences = certCourses
+          .filter(c => c.title.trim())
+          .map(c => ({
+            user_id: user.id,
+            title: c.title.trim(),
+            organization: c.domain || "Other",
+            experience_type: "education",
+            description: c.learnings?.trim() || null,
+          }));
+        const expExperiences = customExperiences
+          .filter(e => e.title.trim())
+          .map(e => {
+            let type = "work";
+            if (e.category === "Certification / Course") type = "education";
+            else if (e.category === "Project") type = "project";
+            else if (e.category === "Activity / Exposure") type = "volunteer";
+            else if (e.category === "Leadership") type = "volunteer";
+            else if (e.category === "Job / Internship") type = "work";
+            return {
+              user_id: user.id,
+              title: e.title.trim(),
+              organization: e.domain || "Other",
+              experience_type: type,
+              description: e.description.trim() || null,
+            };
+          });
+        await (supabase as any).from("experiences").delete().eq("user_id", user.id);
+        const genericRows = [...certExperiences, ...expExperiences];
+        if (genericRows.length) await (supabase as any).from("experiences").insert(genericRows);
+      } 
+      else if (step === "help-needed") {
+        await (supabase as any).from("user_education_status").upsert({
+          user_id: user.id,
+          educational_status: status,
+          prepping_for: preparing,
+          looking_for_help: helpWith,
+        }, { onConflict: "user_id" });
+      }
+    } catch (err) {
+      console.error("Failed to save step progress", err);
     }
-    if (section < total - 1) setSection(section + 1);
-    else handleFinish();
   };
-  const goBack = () => {
-    if (section === 2 && !showStream && !showCourseYear) { setSection(0); return; }
-    if (section === 0) navigate("/onboarding/journey");
-    else setSection(section - 1);
+
+  const goNext = async () => {
+    if (!canNext()) return;
+
+    await saveStepData(activeStep);
+
+    if (activeStep === "intro") {
+      navigate("/onboarding/education/status");
+    } else if (activeStep === "status") {
+      const isHigherEd = status === "class_11" || status === "class_12" || status === "undergraduate" || status === "diploma";
+      if (!isHigherEd) {
+        navigate("/onboarding/education/skills-intro");
+      } else {
+        navigate("/onboarding/education/stream");
+      }
+    } else if (activeStep === "stream") {
+      navigate("/onboarding/education/subjects");
+    } else if (activeStep === "subjects") {
+      navigate("/onboarding/education/missed-subjects");
+    } else if (activeStep === "missed-subjects") {
+      navigate("/onboarding/education/favorite-subjects");
+    } else if (activeStep === "favorite-subjects") {
+      navigate("/onboarding/education/skills-intro");
+    } else if (activeStep === "skills-intro") {
+      navigate("/onboarding/education/skills");
+    } else if (activeStep === "skills") {
+      navigate("/onboarding/education/certifications");
+    } else if (activeStep === "certifications") {
+      navigate("/onboarding/education/experience-intro");
+    } else if (activeStep === "experience-intro") {
+      setSkippedExperiences(false);
+      navigate("/onboarding/education/experience");
+    } else if (activeStep === "experience") {
+      navigate("/onboarding/education/help-needed");
+    } else if (activeStep === "help-needed") {
+      handleFinish();
+    }
+  };
+
+  const goBack = async () => {
+    await saveStepData(activeStep);
+
+    if (activeStep === "intro") {
+      navigate("/onboarding/demographics/weekly-hours");
+    } else if (activeStep === "status") {
+      navigate("/onboarding/education/intro");
+    } else if (activeStep === "stream") {
+      navigate("/onboarding/education/status");
+    } else if (activeStep === "subjects") {
+      navigate("/onboarding/education/stream");
+    } else if (activeStep === "missed-subjects") {
+      navigate("/onboarding/education/subjects");
+    } else if (activeStep === "favorite-subjects") {
+      navigate("/onboarding/education/missed-subjects");
+    } else if (activeStep === "skills-intro") {
+      const isHigherEd = status === "class_11" || status === "class_12" || status === "undergraduate" || status === "diploma";
+      if (!isHigherEd) {
+        navigate("/onboarding/education/status");
+      } else {
+        navigate("/onboarding/education/favorite-subjects");
+      }
+    } else if (activeStep === "skills") {
+      navigate("/onboarding/education/skills-intro");
+    } else if (activeStep === "certifications") {
+      navigate("/onboarding/education/skills");
+    } else if (activeStep === "experience-intro") {
+      navigate("/onboarding/education/certifications");
+    } else if (activeStep === "experience") {
+      navigate("/onboarding/education/experience-intro");
+    } else if (activeStep === "help-needed") {
+      if (skippedExperiences) {
+        navigate("/onboarding/education/experience-intro");
+      } else {
+        navigate("/onboarding/education/experience");
+      }
+    }
   };
 
   const handleFinish = async () => {
@@ -218,14 +721,34 @@ const EducationalStatus = () => {
         curious_careers: curious.trim() || null,
       }, { onConflict: "user_id" });
 
-      // Subjects — wipe + insert
+      // Current subjects only (missed/fav now live in dedicated tables)
       await (supabase as any).from("user_subjects").delete().eq("user_id", user.id);
       const subjectRows = [
-        ...currentSubjects.filter(s => s.trim()).map(s => ({ user_id: user.id, subject_name: s.trim(), relation: "current" })),
-        ...favSubjects.map(s => ({ user_id: user.id, subject_name: s, relation: "favorite" })),
+        ...subjectEntries.filter(s => s.name.trim()).map(s => ({
+          user_id: user.id,
+          subject_name: `${s.name.trim()}|${s.gradeType}|${s.score.trim()}`,
+          relation: "current",
+        })),
         ...hardSubjects.map(s => ({ user_id: user.id, subject_name: s, relation: "difficult" })),
       ];
       if (subjectRows.length) await (supabase as any).from("user_subjects").insert(subjectRows);
+
+      // Missed subjects — dedicated table
+      await (supabase as any).from("user_missed_subjects").delete().eq("user_id", user.id);
+      const missedRows = missedSubjectEntries
+        .map((s, i) => ({ raw: s.trim(), position: i }))
+        .filter(x => x.raw.length > 0)
+        .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+      if (missedRows.length) await (supabase as any).from("user_missed_subjects").insert(missedRows);
+
+      // Favorite subjects — dedicated table
+      await (supabase as any).from("user_favorite_subjects").delete().eq("user_id", user.id);
+      const favRows = favSubjects
+        .map((s, i) => ({ raw: s.trim(), position: i }))
+        .filter(x => x.raw.length > 0)
+        .map(x => ({ user_id: user.id, subject_name: x.raw, position: x.position }));
+      if (favRows.length) await (supabase as any).from("user_favorite_subjects").insert(favRows);
+
 
       // Skills
       await (supabase as any).from("user_skills_profile").delete().eq("user_id", user.id);
@@ -235,40 +758,93 @@ const EducationalStatus = () => {
       if (skillRows.length) await (supabase as any).from("user_skills_profile").insert(skillRows);
 
       // Certifications
-      if (hasCerts) {
-        const rows = certs.filter(c => c.course_name.trim()).map(c => ({
-          user_id: user.id, course_name: c.course_name.trim(),
-          platform: c.platform.trim() || null, completion_year: c.completion_year.trim() || null,
+      await (supabase as any).from("user_certifications").delete().eq("user_id", user.id);
+      const certRows = certCourses
+        .filter(c => c.title.trim())
+        .map(c => ({
+          user_id: user.id,
+          course_name: c.title.trim(),
+          platform: c.domain || null,
+          completion_year: c.endDate.split("/").pop() || null,
         }));
-        if (rows.length) await (supabase as any).from("user_certifications").insert(rows);
-      }
+      if (certRows.length) await (supabase as any).from("user_certifications").insert(certRows);
 
       // Projects
-      if (hasProjects) {
-        const rows = projects.filter(p => p.project_name.trim()).map(p => ({
-          user_id: user.id, project_name: p.project_name.trim(),
-          description: p.description.trim() || null,
-          skills_used: p.skills_used ? p.skills_used.split(",").map(s => s.trim()).filter(Boolean) : [],
-          link: p.link.trim() || null,
+      await (supabase as any).from("user_projects_profile").delete().eq("user_id", user.id);
+      const projectRows = customExperiences
+        .filter(e => e.category === "Project" && e.title.trim())
+        .map(e => ({
+          user_id: user.id,
+          project_name: e.title.trim(),
+          description: e.description.trim() || null,
+          skills_used: [],
+          link: null,
         }));
-        if (rows.length) await (supabase as any).from("user_projects_profile").insert(rows);
-      }
+      if (projectRows.length) await (supabase as any).from("user_projects_profile").insert(projectRows);
 
       // Activities
-      const actRows = activities.filter(a => a.title.trim()).map(a => ({
-        user_id: user.id, activity_type: a.activity_type || "Other", title: a.title.trim(),
-        role: a.role.trim() || null, year: a.year.trim() || null, achievement: a.achievement.trim() || null,
-      }));
+      await (supabase as any).from("user_activities").delete().eq("user_id", user.id);
+      const actRows = customExperiences
+        .filter(e => e.category === "Activity / Exposure" && e.title.trim())
+        .map(e => ({
+          user_id: user.id,
+          activity_type: e.domain || "Other",
+          title: e.title.trim(),
+          role: e.description.trim() || null,
+          year: e.endDate.split("/").pop() || null,
+          achievement: null,
+        }));
       if (actRows.length) await (supabase as any).from("user_activities").insert(actRows);
 
       // Leadership
-      if (hasLead) {
-        const rows = leads.filter(l => l.position_title.trim()).map(l => ({
-          user_id: user.id, position_title: l.position_title.trim(),
-          organization: l.organization.trim() || null, duration: l.duration.trim() || null,
-          description: l.description.trim() || null,
+      await (supabase as any).from("user_leadership").delete().eq("user_id", user.id);
+      const leadRows = customExperiences
+        .filter(e => e.category === "Leadership" && e.title.trim())
+        .map(e => ({
+          user_id: user.id,
+          position_title: e.title.trim(),
+          organization: e.domain || null,
+          duration: `${e.startDate} - ${e.endDate}`,
+          description: e.description.trim() || null,
         }));
-        if (rows.length) await (supabase as any).from("user_leadership").insert(rows);
+      if (leadRows.length) await (supabase as any).from("user_leadership").insert(leadRows);
+
+      // Generic Experiences table (highly recommended for LivingResume integration)
+      try {
+        await (supabase as any).from("experiences").delete().eq("user_id", user.id);
+        const certExperiences = certCourses
+          .filter(c => c.title.trim())
+          .map(c => ({
+            user_id: user.id,
+            title: c.title.trim(),
+            organization: c.domain || "Other",
+            experience_type: "education",
+            description: c.learnings.trim() || null,
+          }));
+
+        const expExperiences = customExperiences
+          .filter(e => e.title.trim())
+          .map(e => {
+            let type = "work";
+            if (e.category === "Certification / Course") type = "education";
+            else if (e.category === "Project") type = "project";
+            else if (e.category === "Activity / Exposure") type = "volunteer";
+            else if (e.category === "Leadership") type = "volunteer";
+            else if (e.category === "Job / Internship") type = "work";
+
+            return {
+              user_id: user.id,
+              title: e.title.trim(),
+              organization: e.domain || "Other",
+              experience_type: type,
+              description: e.description.trim() || null,
+            };
+          });
+
+        const genericRows = [...certExperiences, ...expExperiences];
+        if (genericRows.length) await (supabase as any).from("experiences").insert(genericRows);
+      } catch (err) {
+        console.warn("Experiences general table save skipped or failed", err);
       }
 
       // Mirror highest_education on profile for the Roadmap builder
@@ -299,7 +875,7 @@ const EducationalStatus = () => {
       }
 
       toast.success("Your education profile is saved 🎓");
-      navigate("/onboarding/consent");
+      navigate("/onboarding/preview");
     } catch (e: any) {
       console.error(e);
       toast.error("Couldn't save — please try again");
@@ -309,12 +885,1466 @@ const EducationalStatus = () => {
   };
 
   // ─── Render ──────────────────────────────────────────────────────────
+  if (showIntro) {
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
+        >
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+          </div>
+
+          {/* Illustration */}
+          <div className="w-full flex justify-center py-2">
+            <img 
+              src={educationStatusIntroImg} 
+              alt="Subjects illustration" 
+              className="max-h-[220px] object-contain"
+            />
+          </div>
+
+          {/* Section label */}
+          <div className="text-left">
+            <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
+              MODULE 2 OF 2 | EDUCATIONAL STATUS
+            </span>
+          </div>
+
+          {/* Headings */}
+          <div className="text-left space-y-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
+              Your subjects, and what actually pulls you
+            </h1>
+            <p className="text-gray-600 text-sm font-medium leading-relaxed">
+              This is where your map starts bending toward real options, not generic ones.
+            </p>
+          </div>
+
+          {/* Info cards */}
+          <div className="flex flex-col gap-4">
+            {/* Card 1: What will you do */}
+            <div className="flex items-start gap-4 p-5 rounded-2xl bg-zinc-100/80">
+              <div className="p-2.5 bg-white rounded-xl shadow-sm text-gray-800 shrink-0">
+                <Clock size={20} />
+              </div>
+              <div className="text-left space-y-1">
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                  What will you do?
+                </p>
+                <p className="text-[14px] font-semibold text-gray-800 italic leading-relaxed">
+                  Rate your subjects and flag your favourites. About 3 minutes.
+                </p>
+              </div>
+            </div>
+
+            {/* Card 2: What will you unlock */}
+            <div className="flex items-start gap-4 p-5 rounded-2xl bg-gradient-to-r from-[#5500cb] to-[#7c3aed] text-white">
+              <div className="p-2.5 bg-white/10 rounded-xl text-white shrink-0">
+                <Trophy size={20} />
+              </div>
+              <div className="text-left space-y-1">
+                <p className="text-xs font-bold text-white/70 uppercase tracking-wider">
+                  What will you unlock?
+                </p>
+                <p className="text-[14px] font-semibold text-white italic leading-relaxed">
+                  Compass Calibrated: <span className="font-normal text-white/90">Your route starts pointing somewhere.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Action button */}
+          <div className="mt-4">
+            <Button
+              onClick={goNext}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
+            >
+              CONTINUE
+            </Button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ─── Custom Everything Else Intro screen (after section 3) ───────────
+  if (showSkillsIntro) {
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-between p-4 sm:p-8 md:p-12 overflow-y-auto">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col justify-between min-h-[85vh] sm:min-h-0 gap-8"
+        >
+          {/* Top portion containing Header, Illustration, Section info, Heading, Subtitle, Cards */}
+          <div className="flex flex-col gap-6 w-full">
+            {/* Top navigation */}
+            <div className="flex items-center justify-between w-full">
+              <button
+                type="button"
+                onClick={goBack}
+                className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+                aria-label="Go back"
+              >
+                <ChevronLeft size={24} className="text-gray-800" />
+              </button>
+            </div>
+
+            {/* Illustration */}
+            <div className="w-full flex justify-center py-2">
+              <img 
+                src={everythingElseIntroImg} 
+                alt="Everything else illustration" 
+                className="max-h-[220px] object-contain"
+              />
+            </div>
+
+            {/* Section label */}
+            <div className="text-left">
+              <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
+                MODULE 2 OF 2 | EDUCATIONAL STATUS
+              </span>
+            </div>
+
+            {/* Headings */}
+            <div className="text-left space-y-2">
+              <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
+                The stuff beyond marks - clubs, sport, art, code, volunteering, anything you've worked on, or trained in.
+              </h1>
+              <p className="text-gray-600 text-sm font-medium leading-relaxed">
+                Careers care about far more than grades, and this is your proof of what you can actually do.
+              </p>
+            </div>
+
+            {/* Info cards */}
+            <div className="flex flex-col gap-4">
+              {/* Card 1: What will you do */}
+              <div className="flex items-start gap-4 p-5 rounded-2xl bg-zinc-100/80">
+                <div className="p-2.5 bg-white rounded-xl shadow-sm text-gray-800 shrink-0">
+                  <Clock size={20} />
+                </div>
+                <div className="text-left space-y-1">
+                  <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    What will you do?
+                  </p>
+                  <p className="text-[14px] font-semibold text-gray-800 italic leading-relaxed">
+                    <span className="font-bold">Add your activities, projects, courses, or certificates.</span> Totally fine to have little or none yet, just add what you've got. <span className="font-bold">About 4 minutes.</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 2: What will you unlock */}
+              <div className="flex items-start gap-4 p-5 rounded-2xl bg-gradient-to-r from-[#5500cb] to-[#7c3aed] text-white">
+                <div className="p-2.5 bg-white/10 rounded-xl text-white shrink-0">
+                  <Trophy size={20} />
+                </div>
+                <div className="text-left space-y-1">
+                  <p className="text-xs font-bold text-white/70 uppercase tracking-wider">
+                    What will you unlock?
+                  </p>
+                  <p className="text-[14px] font-semibold text-white italic leading-relaxed">
+                    <span className="font-bold">Completes your persona and unlocks your reveal!</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Action button */}
+          <div className="mt-8 sm:mt-0 w-full">
+            <Button
+              type="button"
+              onClick={goNext}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all shadow-lg shadow-purple-600/20 h-[56px] flex items-center justify-center uppercase border-none"
+            >
+              CONTINUE
+            </Button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ─── Custom Experience Intro screen ──────────────────────────────────
+  if (showExperienceIntro) {
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-between p-4 sm:p-8 md:p-12 overflow-y-auto">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col justify-between min-h-[85vh] sm:min-h-0 gap-8"
+        >
+          {/* Top portion */}
+          <div className="flex flex-col gap-6 w-full text-left">
+            {/* Top navigation */}
+            <div className="flex items-center justify-between w-full">
+              <button
+                type="button"
+                onClick={goBack}
+                className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+                aria-label="Go back"
+              >
+                <ChevronLeft size={24} className="text-gray-800" />
+              </button>
+            </div>
+
+            {/* Label */}
+            <div className="space-y-1">
+              <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
+                WHAT DO WE MEAN BY EXPERIENCE?
+              </span>
+            </div>
+
+            {/* Title */}
+            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight leading-tight">
+              It's more than jobs and internships
+            </h1>
+
+            {/* Description and Bullets */}
+            <div className="space-y-4 text-gray-700 text-[15px] sm:text-base font-medium leading-relaxed">
+              <p>
+                Experience is anything where you've done, built, made, or helped with something real. It counts if you've ever:
+              </p>
+              
+              <ul className="list-disc pl-5 space-y-2 text-gray-700">
+                <li>Helped run a family shop or business</li>
+                <li>Built a project for school, a competition, or just for fun</li>
+                <li>Tutored, taught, or mentored someone</li>
+                <li>Run a page, channel, team, or small online venture</li>
+                <li>Done an internship, freelance gig, or part-time work</li>
+                <li>Finished an online course or earned a certificate</li>
+              </ul>
+
+              <p className="pt-2">
+                Nothing like this yet? That's completely normal at your stage and it won't count against you.
+              </p>
+              <p>
+                You can head straight to your persona.
+              </p>
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex flex-col gap-4 mt-8 sm:mt-0 w-full items-center">
+            <Button
+              type="button"
+              onClick={goNext}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all h-[56px] flex items-center justify-center uppercase border-none"
+            >
+              I'VE GOT SOME TO ADD
+            </Button>
+            
+            <button
+              type="button"
+              onClick={() => {
+                setSkippedExperiences(true);
+                navigate("/onboarding/education/help-needed");
+              }}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              SKIP FOR NOW
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ─── Custom Subjects screen (section 2) ──────────────────────────────
+  if (section === 2) {
+    const isMarked = false;
+    const updateSubject = (i: number, field: keyof SubjectEntry, val: string) => {
+      const updated = [...subjectEntries];
+      updated[i] = { ...updated[i], [field]: val };
+      setSubjectEntries(updated);
+    };
+    const addSubject = () => setSubjectEntries([...subjectEntries, { name: "", gradeType: "", score: "" }]);
+    const canContinue = subjectEntries.some(s => s.name.trim());
+
+    if (showMissedSubjects) {
+      const updateMissedSubject = (i: number, val: string) => {
+        const updated = [...missedSubjectEntries];
+        updated[i] = val;
+        setMissedSubjectEntries(updated);
+      };
+      const addMissedSubject = () => setMissedSubjectEntries([...missedSubjectEntries, ""]);
+
+      return (
+        <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
+          >
+            {/* Top navigation */}
+            <div className="flex items-center justify-between w-full">
+              <button
+                type="button"
+                onClick={goBack}
+                className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+                aria-label="Go back"
+              >
+                <ChevronLeft size={24} className="text-gray-800" />
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await saveStepData(activeStep);
+                  navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+                }}
+                className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+              >
+                PREVIEW
+              </button>
+            </div>
+
+            {/* Timeline progress indicator */}
+            <div className="w-full relative py-6 flex items-center justify-between px-1">
+              <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
+              <div className="absolute top-1/2 left-[5%] w-[36%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+              {/* Circle 1 — Contact */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Contact size={20} />
+              </div>
+              {/* Circle 2 — Heart */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Heart size={20} />
+              </div>
+              {/* Circle 3 — BookOpen (active) */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <BookOpen size={20} />
+              </div>
+              {/* Circle 4 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Brain size={20} />
+              </div>
+              {/* Circle 5 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <X size={20} />
+              </div>
+              {/* Circle 6 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Target size={20} />
+              </div>
+            </div>
+
+            {/* Heading */}
+            <div className="text-left">
+              <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight leading-tight">
+                Mention if there are subjects that you wanted to take but because of any reason you could not subscribe.
+              </h1>
+            </div>
+
+            {/* Missed Subject entries */}
+            <div className="flex flex-col gap-6">
+              {missedSubjectEntries.map((subject, i) => {
+                const dropdownKey = `missed-${i}`;
+                const isOpen = openDropdown === dropdownKey;
+
+                const toggleDropdown = () =>
+                  setOpenDropdown(prev => (prev === dropdownKey ? null : dropdownKey));
+
+                const selectSubject = (val: string) => {
+                  updateMissedSubject(i, val);
+                  setOpenDropdown(null);
+                };
+
+                return (
+                  <div key={i} className="flex flex-col gap-0">
+                    <p className="text-xs font-black tracking-widest text-gray-500 uppercase mb-3">
+                      SUBJECT {String(i + 1).padStart(2, "0")}
+                    </p>
+
+                    {/* Dropdown */}
+                    <div className="border-2 border-gray-200 rounded-xl overflow-hidden bg-white">
+                      {/* Trigger */}
+                      <button
+                        type="button"
+                        onClick={toggleDropdown}
+                        className="w-full flex items-center justify-between px-4 py-4 text-left"
+                      >
+                        <span className={`text-[15px] font-medium ${subject ? "text-gray-800" : "text-gray-400"}`}>
+                          {subject || "Select subject"}
+                        </span>
+                        <svg
+                          className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                          fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      {/* Expanded options list */}
+                      {isOpen && (
+                        <div className="border-t border-gray-100 bg-white max-h-56 overflow-y-auto">
+                          {SUBJECT_NAMES.map(name => {
+                            const isSelected = subject === name;
+                            return (
+                              <button
+                                key={name}
+                                type="button"
+                                onClick={() => selectSubject(name)}
+                                className="w-full text-left px-4 py-2.5 flex items-center"
+                              >
+                                <span
+                                  className={`text-[15px] font-medium rounded-md px-2 py-0.5 ${
+                                    isSelected
+                                      ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
+                                      : "text-gray-600 hover:text-gray-900"
+                                  }`}
+                                >
+                                  {name}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Add another subject */}
+            <button
+              type="button"
+              onClick={addMissedSubject}
+              className="flex items-center gap-2 text-gray-800 font-black text-sm uppercase tracking-wider hover:text-[#5500cb] transition-colors self-start"
+            >
+              <span className="text-xl font-black">+</span> ADD ANOTHER SUBJECT
+            </button>
+
+            {/* Action buttons */}
+            <div className="flex flex-col items-center gap-4 mt-2">
+              <Button
+                type="button"
+                onClick={goNext}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
+              >
+                CONTINUE
+              </Button>
+              <button
+                type="button"
+                onClick={handleMarkForReview}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+              >
+                {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    if (showFavSubjects) {
+      const updateFavSubject = (i: number, val: string) => {
+        const updated = [...favSubjects];
+        updated[i] = val;
+        setFavSubjects(updated);
+      };
+      const addFavSubject = () => setFavSubjects([...favSubjects, ""]);
+
+      return (
+        <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
+          >
+            {/* Top navigation */}
+            <div className="flex items-center justify-between w-full">
+              <button
+                type="button"
+                onClick={goBack}
+                className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+                aria-label="Go back"
+              >
+                <ChevronLeft size={24} className="text-gray-800" />
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await saveStepData(activeStep);
+                  navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+                }}
+                className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+              >
+                PREVIEW
+              </button>
+            </div>
+
+            {/* Timeline progress indicator */}
+            <div className="w-full relative py-6 flex items-center justify-between px-1">
+              <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
+              <div className="absolute top-1/2 left-[5%] w-[36%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+              {/* Circle 1 — Contact */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Contact size={20} />
+              </div>
+              {/* Circle 2 — Heart */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Heart size={20} />
+              </div>
+              {/* Circle 3 — BookOpen (active) */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <BookOpen size={20} />
+              </div>
+              {/* Circle 4 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Brain size={20} />
+              </div>
+              {/* Circle 5 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <X size={20} />
+              </div>
+              {/* Circle 6 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Target size={20} />
+              </div>
+            </div>
+
+            {/* Heading */}
+            <div className="text-left">
+              <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight leading-tight">
+                Mention if there are specific subjects that interests you more than the others.
+              </h1>
+            </div>
+
+            {/* Favorite Subject entries */}
+            <div className="flex flex-col gap-6">
+              {favSubjects.map((subject, i) => {
+                const dropdownKey = `fav-${i}`;
+                const isOpen = openDropdown === dropdownKey;
+
+                const toggleDropdown = () =>
+                  setOpenDropdown(prev => (prev === dropdownKey ? null : dropdownKey));
+
+                const selectSubject = (val: string) => {
+                  updateFavSubject(i, val);
+                  setOpenDropdown(null);
+                };
+
+                return (
+                  <div key={i} className="flex flex-col gap-0">
+                    <p className="text-xs font-black tracking-widest text-gray-500 uppercase mb-3">
+                      SUBJECT {String(i + 1).padStart(2, "0")}
+                    </p>
+
+                    {/* Dropdown */}
+                    <div className="border-2 border-gray-200 rounded-xl overflow-hidden bg-white">
+                      {/* Trigger */}
+                      <button
+                        type="button"
+                        onClick={toggleDropdown}
+                        className="w-full flex items-center justify-between px-4 py-4 text-left"
+                      >
+                        <span className={`text-[15px] font-medium ${subject ? "text-gray-800" : "text-gray-400"}`}>
+                          {subject || "Select subject"}
+                        </span>
+                        <svg
+                          className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                          fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      {/* Expanded options list */}
+                      {isOpen && (
+                        <div className="border-t border-gray-100 bg-white max-h-56 overflow-y-auto">
+                          {SUBJECT_NAMES.map(name => {
+                            const isSelected = subject === name;
+                            return (
+                              <button
+                                key={name}
+                                type="button"
+                                onClick={() => selectSubject(name)}
+                                className="w-full text-left px-4 py-2.5 flex items-center"
+                              >
+                                <span
+                                  className={`text-[15px] font-medium rounded-md px-2 py-0.5 ${
+                                    isSelected
+                                      ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
+                                      : "text-gray-600 hover:text-gray-900"
+                                  }`}
+                                >
+                                  {name}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Add another subject */}
+            <button
+              type="button"
+              onClick={addFavSubject}
+              className="flex items-center gap-2 text-gray-800 font-black text-sm uppercase tracking-wider hover:text-[#5500cb] transition-colors self-start"
+            >
+              <span className="text-xl font-black">+</span> ADD ANOTHER SUBJECT
+            </button>
+
+            {/* Action buttons */}
+            <div className="flex flex-col items-center gap-4 mt-2">
+              <Button
+                type="button"
+                onClick={goNext}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
+              >
+                CONTINUE
+              </Button>
+              <button
+                type="button"
+                onClick={handleMarkForReview}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+              >
+                {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
+        >
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
+          {/* Timeline progress indicator */}
+          <div className="w-full relative py-6 flex items-center justify-between px-1">
+            <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
+            <div className="absolute top-1/2 left-[5%] w-[36%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+            {/* Circle 1 — Contact */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Contact size={20} />
+            </div>
+            {/* Circle 2 — Heart */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Heart size={20} />
+            </div>
+            {/* Circle 3 — BookOpen (active) */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <BookOpen size={20} />
+            </div>
+            {/* Circle 4 */}
+            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+              <Brain size={20} />
+            </div>
+            {/* Circle 5 */}
+            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+              <X size={20} />
+            </div>
+            {/* Circle 6 */}
+            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+              <Target size={20} />
+            </div>
+          </div>
+
+          {/* Heading */}
+          <div className="text-left">
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight leading-tight">
+              Select the subjects you have currently and also mention your performance in each of them.
+            </h1>
+          </div>
+
+          {/* Subject entries */}
+          <div className="flex flex-col gap-6">
+            {subjectEntries.map((entry, i) => {
+              const nameKey = `${i}-name`;
+              const gradeKey = `${i}-grade`;
+              const nameOpen = openDropdown === nameKey;
+              const gradeOpen = openDropdown === gradeKey;
+
+              const toggleDropdown = (key: string) =>
+                setOpenDropdown(prev => (prev === key ? null : key));
+
+              const selectSubjectName = (name: string) => {
+                updateSubject(i, "name", name);
+                setOpenDropdown(null);
+              };
+
+              const selectGradeType = (grade: string) => {
+                updateSubject(i, "gradeType", grade);
+                setOpenDropdown(null);
+              };
+
+              return (
+                <div key={i} className="flex flex-col gap-0">
+                  <p className="text-xs font-black tracking-widest text-gray-500 uppercase mb-3">
+                    SUBJECT {String(i + 1).padStart(2, "0")}
+                  </p>
+
+                  {/* ── Subject name typed input ── */}
+                  <input
+                    type="text"
+                    value={entry.name}
+                    onChange={e => updateSubject(i, "name", e.target.value)}
+                    placeholder="e.g. Mathematics, Physics, History…"
+                    autoComplete="off"
+                    className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400 mb-3"
+                  />
+
+
+                  {/* ── Grade type inline dropdown ── */}
+                  <div className="border-2 border-gray-200 rounded-xl overflow-hidden bg-white mb-3">
+                    {/* Trigger */}
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown(gradeKey)}
+                      className="w-full flex items-center justify-between px-4 py-4 text-left"
+                    >
+                      <span className={`text-[15px] font-medium ${entry.gradeType ? "text-gray-800" : "text-gray-400"}`}>
+                        {entry.gradeType || "GPA"}
+                      </span>
+                      <svg
+                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${gradeOpen ? "rotate-180" : ""}`}
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+
+                    {/* Expanded grade options */}
+                    {gradeOpen && (
+                      <div className="border-t border-gray-100 bg-white">
+                        {GRADE_TYPES.map(grade => {
+                          const isSelected = entry.gradeType === grade;
+                          return (
+                            <button
+                              key={grade}
+                              type="button"
+                              onClick={() => selectGradeType(grade)}
+                              className="w-full text-left px-4 py-2.5 flex items-center"
+                            >
+                              <span
+                                className={`text-[15px] font-semibold tracking-wide rounded-md px-2 py-0.5 ${
+                                  isSelected
+                                    ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
+                                    : "text-gray-600 hover:text-gray-900"
+                                }`}
+                              >
+                                {grade.toUpperCase()}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Score input */}
+                  <input
+                    type="text"
+                    value={entry.score}
+                    onChange={e => updateSubject(i, "score", e.target.value)}
+                    placeholder="Your GPA Score"
+                    className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Add another subject */}
+          <button
+            type="button"
+            onClick={addSubject}
+            className="flex items-center gap-2 text-gray-800 font-black text-sm uppercase tracking-wider hover:text-[#5500cb] transition-colors self-start"
+          >
+            <span className="text-xl font-black">+</span> ADD ANOTHER SUBJECT
+          </button>
+
+          {/* Action buttons */}
+          <div className="flex flex-col items-center gap-4 mt-2">
+            <Button
+              type="button"
+              onClick={goNext}
+              disabled={!canContinue}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
+            >
+              CONTINUE
+            </Button>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ─── Custom Certifications / Courses screen (section 4) ──────────────
+  if (section === 4) {
+    const canContinue = certCourses.some(c => c.title.trim());
+
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto w-full">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
+        >
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
+          {/* Timeline progress indicator */}
+          <div className="w-full relative py-6 flex items-center justify-between px-1">
+            <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
+            <div className="absolute top-1/2 left-[5%] w-[72%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+            {/* Circle 1 — Contact */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Contact size={20} />
+            </div>
+            {/* Circle 2 — Heart */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Heart size={20} />
+            </div>
+            {/* Circle 3 — BookOpen */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <BookOpen size={20} />
+            </div>
+            {/* Circle 4 — Brain */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Brain size={20} />
+            </div>
+            {/* Circle 5 — PenTool (Active) */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0 animate-pulse">
+              <PenTool size={20} />
+            </div>
+            {/* Circle 6 — Target */}
+            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+              <Target size={20} />
+            </div>
+          </div>
+
+          {/* Heading */}
+          <div className="text-left">
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight leading-tight">
+              Mention all your training and certifications and summarize on your learnings from that, if there are any at this stage. Add all of them.
+            </h1>
+          </div>
+
+          {/* Custom Certification entries */}
+          <div className="flex flex-col gap-8 w-full">
+            {certCourses.map((cert, i) => {
+              const catKey = `cert-cat-${i}`;
+              const domKey = `cert-dom-${i}`;
+              const isCatOpen = openDropdown === catKey;
+              const isDomOpen = openDropdown === domKey;
+
+              const CATEGORY_ITEMS = [
+                "Professional Certification",
+                "Online Course",
+                "Academic Course",
+                "Bootcamp / Training",
+                "Workshop / Seminar",
+                "Other"
+              ];
+
+              const toggleDropdown = (key: string) =>
+                setOpenDropdown(prev => (prev === key ? null : key));
+
+              const selectCategory = (val: string) => {
+                const updated = [...certCourses];
+                updated[i] = { ...updated[i], category: val };
+                setCertCourses(updated);
+                setOpenDropdown(null);
+              };
+
+              const selectDomain = (val: string) => {
+                const updated = [...certCourses];
+                updated[i] = { ...updated[i], domain: val };
+                setCertCourses(updated);
+                setOpenDropdown(null);
+              };
+
+              const updateField = (field: keyof CertCourseItem, val: string) => {
+                const updated = [...certCourses];
+                updated[i] = { ...updated[i], [field]: val };
+                setCertCourses(updated);
+              };
+
+              return (
+                <div key={i} className="flex flex-col gap-4 border-b border-gray-100 pb-6 last:border-0 last:pb-0 relative w-full text-left">
+                  <div className="flex items-center justify-between w-full">
+                    <p className="text-[11px] font-black tracking-widest text-gray-400 uppercase">
+                      CERTIFICATE {String(i + 1).padStart(2, "0")}
+                    </p>
+                    {certCourses.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setCertCourses(certCourses.filter((_, j) => j !== i))}
+                        className="text-xs text-red-500 hover:text-red-700 font-bold uppercase tracking-wider transition-colors"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Title input */}
+                  <input
+                    type="text"
+                    value={cert.title}
+                    onChange={e => updateField("title", e.target.value)}
+                    placeholder="Training or certificate title"
+                    className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                  />
+
+                  {/* Category dropdown */}
+                  <div className="border-2 border-gray-200 rounded-xl overflow-visible bg-white relative w-full">
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown(catKey)}
+                      className="w-full flex items-center justify-between px-4 py-4 text-left"
+                    >
+                      <span className={`text-[15px] font-medium ${cert.category ? "text-gray-800" : "text-gray-400"}`}>
+                        {cert.category || "Category"}
+                      </span>
+                      <svg
+                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isCatOpen ? "rotate-180" : ""}`}
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    {isCatOpen && (
+                      <div className="border-t border-gray-100 bg-white max-h-56 overflow-y-auto w-full z-20">
+                        {CATEGORY_ITEMS.map(cat => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => selectCategory(cat)}
+                            className="w-full text-left px-4 py-2.5 flex items-center hover:bg-gray-50"
+                          >
+                            <span
+                              className={`text-[15px] font-medium rounded-md px-2 py-0.5 ${
+                                cert.category === cat
+                                  ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
+                                  : "text-gray-600 hover:text-gray-900"
+                              }`}
+                            >
+                              {cat}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Domain dropdown */}
+                  <div className="border-2 border-gray-200 rounded-xl overflow-visible bg-white relative w-full">
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown(domKey)}
+                      className="w-full flex items-center justify-between px-4 py-4 text-left"
+                    >
+                      <span className={`text-[15px] font-medium ${cert.domain ? "text-gray-800" : "text-gray-400"}`}>
+                        {cert.domain || "Domain"}
+                      </span>
+                      <svg
+                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isDomOpen ? "rotate-180" : ""}`}
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    {isDomOpen && (
+                      <div className="border-t border-gray-100 bg-white max-h-56 overflow-y-auto w-full z-20">
+                        {[...DOMAIN_OPTIONS, "Other"].map(dom => (
+                          <button
+                            key={dom}
+                            type="button"
+                            onClick={() => selectDomain(dom)}
+                            className="w-full text-left px-4 py-2.5 flex items-center hover:bg-gray-50"
+                          >
+                            <span
+                              className={`text-[15px] font-medium rounded-md px-2 py-0.5 ${
+                                cert.domain === dom
+                                  ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
+                                  : "text-gray-600 hover:text-gray-900"
+                              }`}
+                            >
+                              {dom}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dates input */}
+                  <div className="grid grid-cols-2 gap-4 w-full">
+                    <div className="flex flex-col gap-1.5 w-full">
+                      <label className="text-[11px] font-black tracking-widest text-gray-400 uppercase">
+                        START DATE
+                      </label>
+                      <input
+                        type="text"
+                        value={cert.startDate}
+                        onChange={e => updateField("startDate", e.target.value)}
+                        placeholder="DD/MM/YY"
+                        className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 w-full">
+                      <label className="text-[11px] font-black tracking-widest text-gray-400 uppercase">
+                        END DATE
+                      </label>
+                      <input
+                        type="text"
+                        value={cert.endDate}
+                        onChange={e => updateField("endDate", e.target.value)}
+                        placeholder="DD/MM/YY"
+                        className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Description input */}
+                  <textarea
+                    value={cert.learnings}
+                    onChange={e => updateField("learnings", e.target.value)}
+                    placeholder="Describe your learnings from it"
+                    className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400 min-h-[120px] resize-y"
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Add another certificate button */}
+          <button
+            type="button"
+            onClick={() => {
+              setCertCourses([
+                ...certCourses,
+                { title: "", category: "", domain: "", startDate: "", endDate: "", learnings: "" }
+              ]);
+            }}
+            className="flex items-center gap-2 text-foreground font-bold text-xs uppercase tracking-wider mt-4 hover:underline select-none"
+          >
+            <span className="text-xl font-black">+</span> ADD ANOTHER
+          </button>
+
+          {/* Action buttons */}
+          <div className="flex flex-col items-center gap-4 mt-2 w-full">
+            <Button
+              type="button"
+              onClick={goNext}
+              disabled={!canContinue}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
+            >
+              CONTINUE
+            </Button>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ─── Custom Consolidated Experiences screen (section 5) ──────────────
+  if (section === 5) {
+    const canContinue = customExperiences.some(exp => exp.title.trim());
+
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto w-full">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
+        >
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
+          {/* Timeline progress indicator */}
+          <div className="w-full relative py-6 flex items-center justify-between px-1">
+            <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
+            <div className="absolute top-1/2 left-[5%] w-[72%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+            {/* Circle 1 — Contact */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Contact size={20} />
+            </div>
+            {/* Circle 2 — Heart */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Heart size={20} />
+            </div>
+            {/* Circle 3 — BookOpen */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <BookOpen size={20} />
+            </div>
+            {/* Circle 4 — Brain */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+              <Brain size={20} />
+            </div>
+            {/* Circle 5 — Briefcase/Experiences (Active) */}
+            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0 animate-pulse">
+              <Briefcase size={20} />
+            </div>
+            {/* Circle 6 — Target */}
+            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+              <Target size={20} />
+            </div>
+          </div>
+
+          {/* Heading */}
+          <div className="text-left">
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight leading-tight">
+              Elaborate your experiences, if there are any at this stage. Add all your experiences.
+            </h1>
+          </div>
+
+          {/* Custom Experience entries */}
+          <div className="flex flex-col gap-8 w-full">
+            {customExperiences.map((exp, i) => {
+              const catKey = `exp-cat-${i}`;
+              const domKey = `exp-dom-${i}`;
+              const isCatOpen = openDropdown === catKey;
+              const isDomOpen = openDropdown === domKey;
+
+              const CATEGORY_ITEMS = [
+                "Certification / Course",
+                "Project",
+                "Activity / Exposure",
+                "Leadership",
+                "Job / Internship",
+                "Other"
+              ];
+
+              const toggleDropdown = (key: string) =>
+                setOpenDropdown(prev => (prev === key ? null : key));
+
+              const selectCategory = (val: string) => {
+                const updated = [...customExperiences];
+                updated[i] = { ...updated[i], category: val };
+                setCustomExperiences(updated);
+                setOpenDropdown(null);
+              };
+
+              const selectDomain = (val: string) => {
+                const updated = [...customExperiences];
+                updated[i] = { ...updated[i], domain: val };
+                setCustomExperiences(updated);
+                setOpenDropdown(null);
+              };
+
+              const updateField = (field: keyof CustomExperienceItem, val: string) => {
+                const updated = [...customExperiences];
+                updated[i] = { ...updated[i], [field]: val };
+                setCustomExperiences(updated);
+              };
+
+              return (
+                <div key={i} className="flex flex-col gap-4 border-b border-gray-100 pb-6 last:border-0 last:pb-0 relative w-full">
+                  <div className="flex items-center justify-between w-full">
+                    <p className="text-xs font-black tracking-widest text-gray-500 uppercase">
+                      EXPERIENCE {String(i + 1).padStart(2, "0")}
+                    </p>
+                    {customExperiences.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setCustomExperiences(customExperiences.filter((_, j) => j !== i))}
+                        className="text-xs text-red-500 hover:text-red-700 font-bold uppercase tracking-wider transition-colors"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Title input */}
+                  <input
+                    type="text"
+                    value={exp.title}
+                    onChange={e => updateField("title", e.target.value)}
+                    placeholder="Experience title"
+                    className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                  />
+
+                  {/* Category dropdown */}
+                  <div className="border-2 border-gray-200 rounded-xl overflow-visible bg-white relative w-full">
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown(catKey)}
+                      className="w-full flex items-center justify-between px-4 py-4 text-left"
+                    >
+                      <span className={`text-[15px] font-medium ${exp.category ? "text-gray-800" : "text-gray-400"}`}>
+                        {exp.category || "Experience category"}
+                      </span>
+                      <svg
+                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isCatOpen ? "rotate-180" : ""}`}
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    {isCatOpen && (
+                      <div className="border-t border-gray-100 bg-white max-h-56 overflow-y-auto w-full z-20">
+                        {CATEGORY_ITEMS.map(cat => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => selectCategory(cat)}
+                            className="w-full text-left px-4 py-2.5 flex items-center hover:bg-gray-50"
+                          >
+                            <span
+                              className={`text-[15px] font-medium rounded-md px-2 py-0.5 ${
+                                exp.category === cat
+                                  ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
+                                  : "text-gray-600 hover:text-gray-900"
+                              }`}
+                            >
+                              {cat}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Domain dropdown */}
+                  <div className="border-2 border-gray-200 rounded-xl overflow-visible bg-white relative w-full">
+                    <button
+                      type="button"
+                      onClick={() => toggleDropdown(domKey)}
+                      className="w-full flex items-center justify-between px-4 py-4 text-left"
+                    >
+                      <span className={`text-[15px] font-medium ${exp.domain ? "text-gray-800" : "text-gray-400"}`}>
+                        {exp.domain || "Experience domain"}
+                      </span>
+                      <svg
+                        className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isDomOpen ? "rotate-180" : ""}`}
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    {isDomOpen && (
+                      <div className="border-t border-gray-100 bg-white max-h-56 overflow-y-auto w-full z-20">
+                        {[...DOMAIN_OPTIONS, "Other"].map(dom => (
+                          <button
+                            key={dom}
+                            type="button"
+                            onClick={() => selectDomain(dom)}
+                            className="w-full text-left px-4 py-2.5 flex items-center hover:bg-gray-50"
+                          >
+                            <span
+                              className={`text-[15px] font-medium rounded-md px-2 py-0.5 ${
+                                exp.domain === dom
+                                  ? "bg-[#5500cb]/15 text-[#5500cb] font-bold"
+                                  : "text-gray-600 hover:text-gray-900"
+                              }`}
+                            >
+                              {dom}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dates input */}
+                  <div className="grid grid-cols-2 gap-4 w-full">
+                    <div className="flex flex-col gap-1.5 w-full">
+                      <label className="text-[11px] font-black tracking-widest text-gray-500 uppercase">
+                        START DATE
+                      </label>
+                      <input
+                        type="text"
+                        value={exp.startDate}
+                        onChange={e => updateField("startDate", e.target.value)}
+                        placeholder="DD/MM/YY"
+                        className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 w-full">
+                      <label className="text-[11px] font-black tracking-widest text-gray-500 uppercase">
+                        END DATE
+                      </label>
+                      <input
+                        type="text"
+                        value={exp.endDate}
+                        onChange={e => updateField("endDate", e.target.value)}
+                        placeholder="DD/MM/YY"
+                        className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Description input */}
+                  <textarea
+                    value={exp.description}
+                    onChange={e => updateField("description", e.target.value)}
+                    placeholder="Describe your experience"
+                    className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400 min-h-[120px] resize-y"
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Add another experience button */}
+          <button
+            type="button"
+            onClick={() => {
+              setCustomExperiences([
+                ...customExperiences,
+                { title: "", category: "", domain: "", startDate: "", endDate: "", description: "" }
+              ]);
+            }}
+            className="flex items-center gap-2 text-gray-800 font-black text-sm uppercase tracking-wider hover:text-[#5500cb] transition-colors self-start mt-2"
+          >
+            <span className="text-xl font-black">+</span> ADD ANOTHER EXPERIENCE
+          </button>
+
+          {/* Action buttons */}
+          <div className="flex flex-col items-center gap-4 mt-2 w-full">
+            <Button
+              type="button"
+              onClick={goNext}
+              disabled={!canContinue}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
+            >
+              CONTINUE
+            </Button>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
       <OnboardingProgressBar progress={progressPct} />
       <OnboardingRewardBanner currentProgress={progressPct} />
-      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl w-full space-y-6">
+      <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl w-full space-y-6 my-auto">
+          {/* Top navigation for default layout */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="progress-step-label text-muted-foreground uppercase tracking-wider">
@@ -395,56 +2425,7 @@ const EducationalStatus = () => {
                 </>
               )}
 
-              {/* SECTION 2 — Subjects */}
-              {section === 2 && (
-                <>
-                  <SectionHeader icon={BookOpen} title="Your subjects" subtitle="Drives the kind of careers and skills we recommend." />
-                  <div className="space-y-5">
-                    <div>
-                      <label className="text-sm font-body text-foreground mb-2 block">Subjects you're studying *</label>
-                      <div className="space-y-2">
-                        {currentSubjects.map((s, i) => (
-                          <div key={i} className="flex gap-2">
-                            <Input value={s} onChange={e => { const a = [...currentSubjects]; a[i] = e.target.value; setCurrentSubjects(a); }} placeholder={`Subject ${i + 1}`} className="h-11" />
-                            {currentSubjects.length > 1 && (
-                              <Button variant="ghost" size="icon" onClick={() => setCurrentSubjects(currentSubjects.filter((_, j) => j !== i))}><X size={16} /></Button>
-                            )}
-                          </div>
-                        ))}
-                        <Button variant="outline" size="sm" onClick={() => setCurrentSubjects([...currentSubjects, ""])}><Plus size={14} className="mr-1" /> Add subject</Button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-sm font-body text-foreground mb-2 block">Favorite subjects *</label>
-                      <div className="flex gap-2 mb-2">
-                        <Input value={favDraft} onChange={e => setFavDraft(e.target.value)} placeholder="Type and add" onKeyDown={e => { if (e.key === "Enter" && favDraft.trim()) { setFavSubjects([...favSubjects, favDraft.trim()]); setFavDraft(""); }}} className="h-11" />
-                        <Button onClick={() => { if (favDraft.trim()) { setFavSubjects([...favSubjects, favDraft.trim()]); setFavDraft(""); }}}>Add</Button>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {favSubjects.map((s, i) => (
-                          <span key={i} className="px-3 py-1.5 rounded-full bg-primary/10 text-sm font-body flex items-center gap-1.5">
-                            {s} <button onClick={() => setFavSubjects(favSubjects.filter((_, j) => j !== i))}><X size={12} /></button>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-sm font-body text-foreground mb-2 block">Subjects you find difficult <span className="text-muted-foreground">(optional)</span></label>
-                      <div className="flex gap-2 mb-2">
-                        <Input value={hardDraft} onChange={e => setHardDraft(e.target.value)} placeholder="Type and add" onKeyDown={e => { if (e.key === "Enter" && hardDraft.trim()) { setHardSubjects([...hardSubjects, hardDraft.trim()]); setHardDraft(""); }}} className="h-11" />
-                        <Button onClick={() => { if (hardDraft.trim()) { setHardSubjects([...hardSubjects, hardDraft.trim()]); setHardDraft(""); }}}>Add</Button>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {hardSubjects.map((s, i) => (
-                          <span key={i} className="px-3 py-1.5 rounded-full bg-muted text-sm font-body flex items-center gap-1.5">
-                            {s} <button onClick={() => setHardSubjects(hardSubjects.filter((_, j) => j !== i))}><X size={12} /></button>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
+              {/* SECTION 2 — Subjects [ARCHIVED — replaced by custom screen above that renders via early return] */}
 
               {/* SECTION 3 — Skills */}
               {section === 3 && (
@@ -474,9 +2455,17 @@ const EducationalStatus = () => {
                 </>
               )}
 
-              {/* SECTION 4 — Certifications */}
-              {section === 4 && (
+              {/* SECTION 4 & 5 — Redirect Placeholder */}
+              {(section === 4 || section === 5) && (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground font-body">Redirecting...</p>
+                </div>
+              )}
+
+              {/* ARCHIVED: Old individual experience steps (Certifications, Projects, Activities, Leadership) */}
+              {false && (
                 <>
+                  {/* Certifications */}
                   <SectionHeader icon={Trophy} title="Any certifications or online courses?" />
                   <div className="flex gap-3 justify-center">
                     <Chip active={hasCerts === true} onClick={() => setHasCerts(true)}>Yes</Chip>
@@ -497,12 +2486,8 @@ const EducationalStatus = () => {
                       <Button variant="outline" size="sm" onClick={() => setCerts([...certs, { course_name: "", platform: "", completion_year: "" }])}><Plus size={14} className="mr-1" /> Add another</Button>
                     </div>
                   )}
-                </>
-              )}
 
-              {/* SECTION 5 — Projects */}
-              {section === 5 && (
-                <>
+                  {/* Projects */}
                   <SectionHeader icon={Building2} title="Have you worked on any projects?" />
                   <div className="flex gap-3 justify-center">
                     <Chip active={hasProjects === true} onClick={() => setHasProjects(true)}>Yes</Chip>
@@ -522,12 +2507,8 @@ const EducationalStatus = () => {
                       <Button variant="outline" size="sm" onClick={() => setProjects([...projects, { project_name: "", description: "", skills_used: "", link: "" }])}><Plus size={14} className="mr-1" /> Add project</Button>
                     </div>
                   )}
-                </>
-              )}
 
-              {/* SECTION 6 — Activities */}
-              {section === 6 && (
-                <>
+                  {/* Activities */}
                   <SectionHeader icon={Users} title="Activities & exposure" subtitle="Hackathons, clubs, sports — anything you've shown up for." />
                   <div>
                     <label className="text-sm font-body text-foreground mb-2 block">What have you participated in?</label>
@@ -555,12 +2536,8 @@ const EducationalStatus = () => {
                       <Button variant="outline" size="sm" onClick={() => setActivities([...activities, { activity_type: "", title: "", role: "", year: "", achievement: "" }])}><Plus size={14} className="mr-1" /> Add another</Button>
                     </div>
                   )}
-                </>
-              )}
 
-              {/* SECTION 7 — Leadership */}
-              {section === 7 && (
-                <>
+                  {/* Leadership */}
                   <SectionHeader icon={Trophy} title="Any leadership positions?" subtitle="Class rep, club head, house captain — anything counts." />
                   <div className="flex gap-3 justify-center">
                     <Chip active={hasLead === true} onClick={() => setHasLead(true)}>Yes</Chip>
@@ -583,61 +2560,49 @@ const EducationalStatus = () => {
                 </>
               )}
 
-              {/* SECTION 8 — Goals */}
-              {section === 8 && (
+              {/* SECTION 6 — Goals */}
+              {section === 6 && (
                 <>
                   <SectionHeader icon={Target} title="What are you preparing for & how can we help?" />
-                  <div>
-                    <label className="text-sm font-body text-foreground mb-2 block">Currently preparing for</label>
-                    <div className="flex flex-wrap gap-2">
-                      {PREP_OPTIONS.map(p => <Chip key={p} active={preparing.includes(p)} onClick={() => toggleArr(preparing, p, setPreparing)}>{p}</Chip>)}
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-body text-foreground mb-2 block">Currently preparing for</label>
+                      <div className="flex flex-wrap gap-2">
+                        {PREP_OPTIONS.map(p => <Chip key={p} active={preparing.includes(p)} onClick={() => toggleArr(preparing, p, setPreparing)}>{p}</Chip>)}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <label className="text-sm font-body text-foreground mb-2 block">What kind of help do you want from MyRaaha? *</label>
-                    <div className="flex flex-wrap gap-2">
-                      {HELP_OPTIONS.map(h => <Chip key={h} active={helpWith.includes(h)} onClick={() => toggleArr(helpWith, h, setHelpWith)}>{h}</Chip>)}
+                    <div>
+                      <label className="text-sm font-body text-foreground mb-2 block">What kind of help do you want from MyRaaha? *</label>
+                      <div className="flex flex-wrap gap-2">
+                        {HELP_OPTIONS.map(h => <Chip key={h} active={helpWith.includes(h)} onClick={() => toggleArr(helpWith, h, setHelpWith)}>{h}</Chip>)}
+                      </div>
                     </div>
                   </div>
                 </>
               )}
 
-              {/* SECTION 9 — Future Interests */}
-              {section === 9 && (
-                <>
-                  <SectionHeader icon={Compass} title="Where does your curiosity lean?" subtitle="Pick the career domains and sectors that pull you — even slightly." />
-                  <div>
-                    <label className="text-sm font-body text-foreground mb-2 block">Career domains of interest *</label>
-                    <div className="flex flex-wrap gap-2">
-                      {DOMAIN_OPTIONS.map(d => <Chip key={d} active={domains.includes(d)} onClick={() => toggleArr(domains, d, setDomains)}>{d}</Chip>)}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-sm font-body text-foreground mb-2 block">Which sectors spark your curiosity? * <span className="text-muted-foreground font-normal">(pick any that interest you)</span></label>
-                    <div className="flex flex-wrap gap-2">
-                      {SECTOR_OPTIONS.map(s => (
-                        <Chip key={s.slug} active={sectors.includes(s.slug)} onClick={() => toggleArr(sectors, s.slug, setSectors)}>{s.label}</Chip>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-sm font-body text-foreground mb-2 block">Any careers you're curious about but don't fully understand?</label>
-                    <Textarea value={curious} onChange={e => setCurious(e.target.value)} placeholder="e.g. Investment Banking, Product Management..." />
-                  </div>
-                </>
-              )}
+
 
             </motion.div>
           </AnimatePresence>
 
-          <div className="flex justify-between pt-2">
-            <Button variant="ghost" onClick={goBack} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
-              <ArrowLeft size={18} /> Back
-            </Button>
-            <Button onClick={goNext} disabled={!canNext() || submitting}
-              className="bg-primary text-white rounded-full h-[52px] min-h-[52px] px-8 font-body font-semibold hover:bg-primary/95 disabled:opacity-50">
-              {submitting ? "Saving..." : section === total - 1 ? "Finish" : "Next"} <ArrowRight size={18} className="ml-1.5" />
-            </Button>
+          <div className="flex flex-col items-center gap-4 pt-2">
+            <div className="flex justify-between w-full">
+              <Button variant="ghost" onClick={goBack} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
+                <ArrowLeft size={18} /> Back
+              </Button>
+              <Button onClick={goNext} disabled={!canNext() || submitting}
+                className="bg-primary text-white rounded-full h-[52px] min-h-[52px] px-8 font-body font-semibold hover:bg-primary/95 disabled:opacity-50">
+                {submitting ? "Saving..." : section === total - 1 ? "Finish" : "Next"} <ArrowRight size={18} className="ml-1.5" />
+              </Button>
+            </div>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
           </div>
         </motion.div>
       </div>
@@ -646,3 +2611,4 @@ const EducationalStatus = () => {
 };
 
 export default EducationalStatus;
+// End of EducationalStatus onboarding component

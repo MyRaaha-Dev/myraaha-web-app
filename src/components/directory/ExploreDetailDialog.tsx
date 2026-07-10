@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ExternalLink, ArrowRight, Users, Bot, Map } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import RoleCardsBundle from "@/components/career/RoleCardsBundle";
 
 interface ExploreDetailDialogProps {
   open: boolean;
@@ -127,9 +128,19 @@ const ExploreDetailDialog = ({ open, onClose, item, type, onNavigate }: ExploreD
             <RelatedSection title="Related Courses" items={item.related_courses || item.top_courses} targetType="courses" onNavigate={handleTagClick} emoji="💻" />
             <RelatedSection title="Related Countries" items={item.related_countries} targetType="countries" onNavigate={handleTagClick} emoji="🌍" />
 
-            {/* Non-navigable tags */}
             <TagList title="Tools & Certifications" items={item.tools_certifications} />
             <TagList title="Keywords" items={item.keywords} />
+
+            {/* Role bundle — career + story + challenge + explore cards from get_role_cards RPC */}
+            {(type === "career" || type === "job" || type === "role") && (
+              <div className="pt-2 border-t border-border">
+                <RoleCardsBundle
+                  roleName={item.role_name || item.title || item.name}
+                  sector={item.sector || item.sector_name || null}
+                  sourceTable={item.source_table || null}
+                />
+              </div>
+            )}
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-border">

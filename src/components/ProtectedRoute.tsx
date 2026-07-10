@@ -4,17 +4,14 @@ import { useAuth } from "@/contexts/AuthContext";
 const onboardingRoutes: Record<string, string> = {
   welcome: "/onboarding",
   user_type: "/onboarding/user-type",
-  journey_discovery: "/onboarding/journey",
-  intent: "/onboarding/intent",
-  guided: "/onboarding/guided",
-  educational_status: "/onboarding/educational-status",
+  journey_discovery: "/onboarding/demographics",
+  educational_status: "/onboarding/education",
   consent: "/onboarding/consent",
 };
 
 const normalizeOnboardingStep = (profile: any) => {
   const step = profile?.onboarding_status || "welcome";
-  if (step === "intent") return profile?.active_intent ? "guided" : "educational_status";
-  if (step === "guided") return "educational_status";
+  if (step === "intent" || step === "guided") return "educational_status";
   return step;
 };
 

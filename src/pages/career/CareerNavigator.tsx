@@ -10,13 +10,14 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   Navigation, MessageSquare, Target, Palette, Layers, Sparkles, ArrowLeft,
-  Brain, Loader2,
+  Brain, Loader2, Trophy,
 } from "lucide-react";
 import CareerCardDeck from "@/components/career/CareerCardDeck";
 import StoryModeCards from "@/components/career/StoryModeCards";
 import ChallengeModeCards from "@/components/career/ChallengeModeCards";
 import BlueprintCard, { type Blueprint } from "@/components/career/BlueprintCard";
 import TrendingSectorRail from "@/components/career/TrendingSectorRail";
+import { CompassInsightsPanel, CompassDomainsPanel, CompassQuestsPanel } from "@/components/career/CompassSignalPanels";
 import { useUserSignals } from "@/hooks/useUserSignals";
 import { useCuratedCompassFilter } from "@/hooks/useCuratedCompassFilter";
 import { buildBlueprintFromInteractions } from "@/lib/buildBlueprint";
@@ -46,6 +47,9 @@ const TABS = [
   { id: "cards", label: "Career Cards", icon: Layers, desc: "Browse detailed career path cards" },
   { id: "story", label: "Story Mode", icon: MessageSquare, desc: "Real career stories from professionals" },
   { id: "challenge", label: "Challenge Mode", icon: Target, desc: "Real-world tasks from each field" },
+  { id: "insights", label: "Insights & Behavior", icon: Sparkles, desc: "Compass conclusions + behavior signals" },
+  { id: "domains", label: "Domains", icon: Brain, desc: "Personalized domain recommendations" },
+  { id: "quests", label: "Quests", icon: Trophy, desc: "Guided reflection quests" },
 ];
 
 const CareerNavigator = () => {
@@ -151,17 +155,17 @@ const CareerNavigator = () => {
   return (
     <div className="space-y-6 px-3 sm:px-4 py-4 sm:py-6 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="bg-white rounded-3xl border border-border shadow-xl p-5 sm:p-6 relative overflow-hidden">
+      <div className="bg-white rounded-3xl border border-border shadow-xl p-5 sm:p-6 relative overflow-hidden career-navigator-header-padding">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] to-accent/[0.03] pointer-events-none" />
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shrink-0 shadow-md">
             <Navigation className="text-white" size={26} />
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="font-display text-2xl font-bold text-[#5500cb] tracking-tight">
+            <h1 className="font-display text-2xl font-bold text-[#5500cb] tracking-tight career-navigator-header-title">
               Career Navigator
             </h1>
-            <p className="font-body text-sm text-muted-foreground mt-1">
+            <p className="font-body text-sm text-muted-foreground mt-1 career-navigator-header-desc">
               Hey {greeting} — every card here is hand-picked from what you shared during onboarding and your Curiosity Compass results.
             </p>
             {hasPersonalization && personalization && (
@@ -299,6 +303,21 @@ const CareerNavigator = () => {
         {/* Challenge Mode */}
         <TabsContent value="challenge" className="mt-6 outline-none">
           <ChallengeModeCards />
+        </TabsContent>
+
+        {/* Insights & Behavior (moved from Curiosity Compass) */}
+        <TabsContent value="insights" className="mt-6 outline-none">
+          <CompassInsightsPanel />
+        </TabsContent>
+
+        {/* Domains (moved from Curiosity Compass) */}
+        <TabsContent value="domains" className="mt-6 outline-none">
+          <CompassDomainsPanel />
+        </TabsContent>
+
+        {/* Quests (moved from Curiosity Compass) */}
+        <TabsContent value="quests" className="mt-6 outline-none">
+          <CompassQuestsPanel />
         </TabsContent>
       </Tabs>
 

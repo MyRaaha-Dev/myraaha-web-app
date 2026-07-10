@@ -1,7 +1,3 @@
-Viewed CareerMap.tsx:1370-1600
-Viewed CareerMap.tsx:1600-1800
-Viewed CareerMap.tsx:1800-1950
-
 Based on the implementation in `CareerMap.tsx`, the map (built with a Google Maps-style Semantic LOD/Level of Detail architecture) dynamically displays the following elements depending on the user's zoom level:
 
 ### 1. Landmasses & Boundaries (KSAO Sector Convex Hulls)
@@ -39,23 +35,6 @@ The map organizes the entire career landscape into a hierarchical geography of c
 - **SelfGraph indicator:** A pulsing indicator dot showing active progress (or a grey dot if in incognito mode).
 
 **All map elements (polygons, roads, pins, and labels) are rendered in real-time using a Canvas API over a styled Google Map base layer.**
-
-Viewed CareerMap.tsx:1100-1300
-Viewed CareerMap.tsx:1920-2200
-Searched for "sidebarMode"
-Searched for "Search for a career"
-Searched for "setSearchQuery"
-Viewed CareerMap.tsx:2240-2340
-Viewed CareerMap.tsx:2340-2440
-Viewed CareerMap.tsx:2440-2520
-Searched for "activeLayers"
-Searched for "salaryHeat"
-Searched for "activeLayers."
-Searched for "activeLayers["
-Viewed CareerMap.tsx:5980-6200
-Searched for "activeRouteMode"
-
-I apologize for missing those! Beyond the visual elements drawn directly onto the map canvas, CareerScape has a full set of Google Maps-inspired interactive control panels, overlay banners, menus, and sidebars.
 
 Here is the complete list of all currently visible and toggleable features on the map:
 
@@ -120,22 +99,6 @@ Here is the complete list of all currently visible and toggleable features on th
 ---
 
 ### 5. Right-Click Context Menu
-
-- Right-clicking any node on the map reveals a context overlay containing:
-  - _Open Role Details_
-  - _Plan My Path / Get Directions_
-  - _Save/Unsave to Dream Board_
-  - _Add to Comparison (up to 4)_
-  - _Share Role Link / Embed Widget code_
-  - _Measure Vector Distance_ (between selected nodes).
-
-Searched for "Dialog"
-Searched for "Modal"
-Searched for "useState<"
-Searched for "workspaceViewOpen"
-Viewed CareerMap.tsx:8550-8650
-
-You are completely right, there are several deeply integrated simulator widgets, modals, and interactive dialogs that I overlooked.
 
 Here is the finalized list of the remaining features currently visible, toggleable, or simulate-able on the map:
 
@@ -410,49 +373,54 @@ Based on a complete analysis of the `CareerMap.tsx` UI layout and map-layer rend
 To understand the CareerScape map as a living dashboard rather than a static map, we must analyze the exact functions of each element and how their state engines communicate in real-time.
 
 ### 1. Canvas Scatter & Geography Rendering (The Cartography)
-*   **WebGL/2D Background Canvas (`backgroundCanvasRef`):** Draws the 18,000+ coordinates as coordinate circles (4.5px radius) utilizing a highly optimized browser `requestAnimationFrame` render loop. To prevent DOM overhead, these are painted directly onto a single canvas element. As you zoom or pan, the canvas is cleared and redrawn using the custom ref-based coordinate matrix transformation:
-    $$\text{screenX} = \text{worldX} \times \text{scale} + \text{panOffsetX}$$
-    $$\text{screenY} = \text{worldY} \times \text{scale} + \text{panOffsetY}$$
-*   **SVG Geographical Convex Hulls:** Convex hulls for the 18 categories are computed dynamically on the dataset coordinates using the Monotone Chain algorithm. They are rendered as nested geographical polygon layers (`<polygon>` and `<path>` SVG elements) that change styling based on `zoomScale`:
-    *   **Scale-Aware Opacity LOD:** Opacities for Sector, Sub-Sector, Industry Family, Domain, Function, Cluster, and Pathway polygons are set via zoom thresholds (`continentOpacity`, `countryOpacity`, etc.). They fade in and out to mimic a map zooming in from space to individual neighborhood blocks.
-*   **SVG Road Network:** Jobs families and streets are rendered as category-colored SVG paths. When the Pathfinder finds a route, these paths light up with dashed-stroke keyframe animations (`route-path-animated`).
+
+- **WebGL/2D Background Canvas (`backgroundCanvasRef`):** Draws the 18,000+ coordinates as coordinate circles (4.5px radius) utilizing a highly optimized browser `requestAnimationFrame` render loop. To prevent DOM overhead, these are painted directly onto a single canvas element. As you zoom or pan, the canvas is cleared and redrawn using the custom ref-based coordinate matrix transformation:
+  $$\text{screenX} = \text{worldX} \times \text{scale} + \text{panOffsetX}$$
+  $$\text{screenY} = \text{worldY} \times \text{scale} + \text{panOffsetY}$$
+- **SVG Geographical Convex Hulls:** Convex hulls for the 18 categories are computed dynamically on the dataset coordinates using the Monotone Chain algorithm. They are rendered as nested geographical polygon layers (`<polygon>` and `<path>` SVG elements) that change styling based on `zoomScale`:
+  - **Scale-Aware Opacity LOD:** Opacities for Sector, Sub-Sector, Industry Family, Domain, Function, Cluster, and Pathway polygons are set via zoom thresholds (`continentOpacity`, `countryOpacity`, etc.). They fade in and out to mimic a map zooming in from space to individual neighborhood blocks.
+- **SVG Road Network:** Jobs families and streets are rendered as category-colored SVG paths. When the Pathfinder finds a route, these paths light up with dashed-stroke keyframe animations (`route-path-animated`).
 
 ---
 
 ### 2. Live Map Markers & Entities
-*   **"You Are Here" Blue GPS Pin:** Renders at the user's current KSAO-profile matched coordinates. It uses two overlaid CSS-animated rings: `animate-ping` for a wide radar wave and `animate-pulse` for a close radar glow. The floating label displays the computed primary sector the user falls under.
-*   **SelfGraph™ Centroid Target:** Statically anchored at coordinate `(175, 242)`. It represents the user's dream career goal. If **Incognito Mode** is toggled, it dynamically changes from an active pulsing blue dot (`bg-[#3B8BD4]`) to a silent private grey dot (`bg-neutral-600`).
-*   **Emerging Role Sparkle Pins:** Placed at coordinates `(340, 80)` for AI Prompt Engineer and `(560, 145)` for Sustainability Consultant. Tapping these pins triggers an alert detailing their emerging status in the current market.
-*   **Exam Gate Toll-Booths:** Prominent red highway gates labeled with a **G** at specific coordinates (JEE Gate, NEET Gate, CLAT Gate, UPSC Gate). Clicking a gate opens the RoleView details of its associated path (e.g., JEE Gate opens the Software Engineer role).
-*   **Co-Explore Mentor Cursor:** Projects a virtual mouse pointer arrow on the map coordinates `(100, 120)` with a badge labeled `"Mentor (Sneha G.)"` and a simulated real-time conversation bubble: `"Sneha G (Mentor): Let's explore the Software Engineer & Startup Founder paths together!"`.
+
+- **"You Are Here" Blue GPS Pin:** Renders at the user's current KSAO-profile matched coordinates. It uses two overlaid CSS-animated rings: `animate-ping` for a wide radar wave and `animate-pulse` for a close radar glow. The floating label displays the computed primary sector the user falls under.
+- **SelfGraph™ Centroid Target:** Statically anchored at coordinate `(175, 242)`. It represents the user's dream career goal. If **Incognito Mode** is toggled, it dynamically changes from an active pulsing blue dot (`bg-[#3B8BD4]`) to a silent private grey dot (`bg-neutral-600`).
+- **Emerging Role Sparkle Pins:** Placed at coordinates `(340, 80)` for AI Prompt Engineer and `(560, 145)` for Sustainability Consultant. Tapping these pins triggers an alert detailing their emerging status in the current market.
+- **Exam Gate Toll-Booths:** Prominent red highway gates labeled with a **G** at specific coordinates (JEE Gate, NEET Gate, CLAT Gate, UPSC Gate). Clicking a gate opens the RoleView details of its associated path (e.g., JEE Gate opens the Software Engineer role).
+- **Co-Explore Mentor Cursor:** Projects a virtual mouse pointer arrow on the map coordinates `(100, 120)` with a badge labeled `"Mentor (Sneha G.)"` and a simulated real-time conversation bubble: `"Sneha G (Mentor): Let's explore the Software Engineer & Startup Founder paths together!"`.
 
 ---
 
 ### 3. Control Panels & Inputs
-*   **Universal Search Bar & Auto-Complete:** When the user types, it queries the 18,000+ role index. The Auto-Complete panel groups results dynamically. Clicking any suggestion centers the map view on that node's coordinates.
-*   **Voice Navigator Modal:** Activating the mic button toggles the listening state. Speech simulation captures voice commands (e.g., *"Show me creative paths"* or *"Go to software engineering"*) and modifies the map's filter and zoom state.
-*   **Resume/Skill Scanner Simulator:** Simulates a camera viewfinder. Uploading or scanning a mock resume extracts skills, computes matching percentages, and recalculates the compatibility match overlays for every node on the map.
+
+- **Universal Search Bar & Auto-Complete:** When the user types, it queries the 18,000+ role index. The Auto-Complete panel groups results dynamically. Clicking any suggestion centers the map view on that node's coordinates.
+- **Voice Navigator Modal:** Activating the mic button toggles the listening state. Speech simulation captures voice commands (e.g., _"Show me creative paths"_ or _"Go to software engineering"_) and modifies the map's filter and zoom state.
+- **Resume/Skill Scanner Simulator:** Simulates a camera viewfinder. Uploading or scanning a mock resume extracts skills, computes matching percentages, and recalculates the compatibility match overlays for every node on the map.
 
 ---
 
 ### 4. Interactive Sidebar Panels (Driven by `sidebarMode`)
-*   **RoleView™ 18-Tab Sidebar:** Displays information for the currently clicked role:
-    *   *VC Sandbox (for founder roles):* Displays venture interest levels, seed stages, and mock pitch decks.
-    *   *Neurodivergent Checklist:* Switches layout to higher-contrast text cards and bullet points optimized for readability.
-*   **Pathfinder Route Planner:** Inputting a start point and target city compiles transfer milestones. It visualizes the route preferences (Fastest, Safest, No-Cost) as a step-by-step ladder.
-*   **Active GPS Journey Bottom Dashboard:** Toggled when the user clicks "Start Journey". It tracking active milestone cards and progress percentages.
-*   **Comparison Deck Panel:** Combines up to 4 roles in a grid compare layout for checking salary metrics and difficulty scores side-by-side.
+
+- **RoleView™ 18-Tab Sidebar:** Displays information for the currently clicked role:
+  - _VC Sandbox (for founder roles):_ Displays venture interest levels, seed stages, and mock pitch decks.
+  - _Neurodivergent Checklist:_ Switches layout to higher-contrast text cards and bullet points optimized for readability.
+- **Pathfinder Route Planner:** Inputting a start point and target city compiles transfer milestones. It visualizes the route preferences (Fastest, Safest, No-Cost) as a step-by-step ladder.
+- **Active GPS Journey Bottom Dashboard:** Toggled when the user clicks "Start Journey". It tracking active milestone cards and progress percentages.
+- **Comparison Deck Panel:** Combines up to 4 roles in a grid compare layout for checking salary metrics and difficulty scores side-by-side.
 
 ---
 
 ### 5. Simulators & Vector Distance Utilities
-*   **360° Workspace Tour Simulator:** Replaces the map with a panoramic canvas view. Swapping the workspace layout style (Startup, Corporate, Freelance) changes the backdrop graphics. Dragging left/right updates the camera pan offset, exposing clickable hotspots.
-*   **Career Transferability Simulator:** Calculates overlapping skills between a current role and target role, displaying gap lists and potential academic credit waivers.
-*   **Advanced Vector Distance Meter:** Toggled by right-clicking two points on the map. It measures:
-    1.  *Spatial Distance:* Euclidean distance between the points in world-pixel coordinates.
-    2.  *Career Distance:* A computed index showing skill compatibility, preparation time, transition cost, and complexity. Tapping "Add Waypoint" recalculates the multi-point path.
-*   **Skill Gap AR View Overlay:** Opens a camera viewfinder simulation. Moving the simulated camera over a workspace identifies laptops, notebooks, or bookshelves, and updates AR tags detailing skill achievements.
-*   **Reality Check Community Reviews:** Formulates review cards. Tapping "Verify LinkedIn" connects mock oauth to check credentials, displaying a "Verified Co." tick next to the user's review.
+
+- **360° Workspace Tour Simulator:** Replaces the map with a panoramic canvas view. Swapping the workspace layout style (Startup, Corporate, Freelance) changes the backdrop graphics. Dragging left/right updates the camera pan offset, exposing clickable hotspots.
+- **Career Transferability Simulator:** Calculates overlapping skills between a current role and target role, displaying gap lists and potential academic credit waivers.
+- **Advanced Vector Distance Meter:** Toggled by right-clicking two points on the map. It measures:
+  1.  _Spatial Distance:_ Euclidean distance between the points in world-pixel coordinates.
+  2.  _Career Distance:_ A computed index showing skill compatibility, preparation time, transition cost, and complexity. Tapping "Add Waypoint" recalculates the multi-point path.
+- **Skill Gap AR View Overlay:** Opens a camera viewfinder simulation. Moving the simulated camera over a workspace identifies laptops, notebooks, or bookshelves, and updates AR tags detailing skill achievements.
+- **Reality Check Community Reviews:** Formulates review cards. Tapping "Verify LinkedIn" connects mock oauth to check credentials, displaying a "Verified Co." tick next to the user's review.
 
 ---
 
@@ -467,32 +435,32 @@ graph TD
     B -->|Workspace Tab Click| D(360° Workspace Tour Simulator)
     B -->|AR Skill Gap Button Click| E(AR View Camera Simulator)
     B -->|Embed Widget Button Click| F(Embed Modal Iframe Code)
-    
+
     G[Right-Click Map Node] -->|Adds Node ID to measureDistancePoints| H(Advanced Vector Distance Meter)
     H -->|Draws visual connection line| I(SVG Path Overlays on Map Canvas)
-    
+
     J[Dream Board Bookmark click] -->|Appends Role ID to savedRoles state| K(Map Pin Gold Star ⭐ Badge)
     J -->|Refreshes folders list| L(Dream Board Sidebar)
-    
+
     M[Pathfinder Inputs] -->|Start / Commit to path| N(Navigation Mode Top Banner)
     M -->|Updates active journey milestones| O(Active GPS Journey Bottom Dashboard)
     M -->|Centers coordinates on target| C
-    
+
     P[Profile dropdown: Toggle Incognito] -->|Updates isPrivate State| Q(SelfGraph Centroid color: blue to grey)
     P -->|Hides private details| R(Search autocomplete history & coordinate displays)
 ```
 
 1.  **Selection Synchronizer (`selectedRole` state):**
     Clicking a coordinate dot on the canvas, choosing a suggestion in the autocomplete search bar, or selecting a bookmarked role in the Dream Board sidebar updates the global `selectedRole`. Instantly:
-    *   The map container initiates a smooth panning transition, centering the screen on the selected pin's `worldX` and `worldY` coordinates.
-    *   The `RoleView` sidebar slides open and populates its 18 tabs with data corresponding to the selected role.
-    *   The *360° Workspace Tour* and *AR View camera simulator* update their visual hotspots to display tasks and tools relevant to that role.
+    - The map container initiates a smooth panning transition, centering the screen on the selected pin's `worldX` and `worldY` coordinates.
+    - The `RoleView` sidebar slides open and populates its 18 tabs with data corresponding to the selected role.
+    - The _360° Workspace Tour_ and _AR View camera simulator_ update their visual hotspots to display tasks and tools relevant to that role.
 2.  **Vector Distance & Map Drawing Linkage:**
-    Right-clicking two roles on the map adds them to `measureDistancePoints`. The SVG overlay layer reads this array and draws a pink dashed coordinate line connecting the pins. The *Career Distance Meter* dialog opens on the right, computing the spatial gap and compiling skill discrepancies in real-time.
+    Right-clicking two roles on the map adds them to `measureDistancePoints`. The SVG overlay layer reads this array and draws a pink dashed coordinate line connecting the pins. The _Career Distance Meter_ dialog opens on the right, computing the spatial gap and compiling skill discrepancies in real-time.
 3.  **Dream Board Star Syncing:**
     Toggling the bookmark icon (in the context menu, the floating action buttons, or the RoleView header) updates the `savedRoles` state array. This instantly renders a gold star icon (`⭐`) on the map node pin and lists the role inside the Dream Board directory.
 4.  **Pathfinder Autopilot Syncing:**
-    Setting route waypoints in Pathfinder draws highlighted pathways on the map canvas. Clicking "Commit to Path" launches the *Active GPS Journey Dashboard* at the bottom of the viewport, which locks the map interaction and highlights the target milestones on the active SVG road network.
+    Setting route waypoints in Pathfinder draws highlighted pathways on the map canvas. Clicking "Commit to Path" launches the _Active GPS Journey Dashboard_ at the bottom of the viewport, which locks the map interaction and highlights the target milestones on the active SVG road network.
 5.  **Privacy State Propagation:**
     Toggling **Incognito Mode** updates the profile privacy state. Instantly, the pulsing blue SelfGraph centroid target dot at coordinate `(175, 242)` changes to private grey, and current coordinate readouts in the search bar are masked.
 
@@ -503,181 +471,193 @@ graph TD
 Here is the complete functional breakdown of every feature, sub-feature, and element mentioned in the document, detailing their code-level parameters, states, triggers, and UI outcomes:
 
 ### 1. Landmasses & Boundaries (KSAO Sector Convex Hulls)
+
 1.  **Continents 🌍 (Sectors):**
-    *   *Functional Role:* Represents the largest groupings of career fields (Tech, Health, Creative, Commerce, Civil).
-    *   *Under the Hood:* Rendered as SVG `<polygon>` elements using points computed by the `getConvexHull` utility. Opacity is controlled by `continentOpacity = Math.max(0, Math.min(1, (1.8 - zoomScale) / 0.8))`. As the user zooms past $1.8\times$, they fade out to reveal country boundaries.
+    - _Functional Role:_ Represents the largest groupings of career fields (Tech, Health, Creative, Commerce, Civil).
+    - _Under the Hood:_ Rendered as SVG `<polygon>` elements using points computed by the `getConvexHull` utility. Opacity is controlled by `continentOpacity = Math.max(0, Math.min(1, (1.8 - zoomScale) / 0.8))`. As the user zooms past $1.8\times$, they fade out to reveal country boundaries.
 2.  **Countries 🚩 (Sub-Sectors):**
-    *   *Functional Role:* Finer geographical regions (e.g., Software Development).
-    *   *Under the Hood:* Rendered with dashed SVG borders when `zoomScale` is between $0.6$ and $2.2$, using the `countryOpacity` state calculation.
+    - _Functional Role:_ Finer geographical regions (e.g., Software Development).
+    - _Under the Hood:_ Rendered with dashed SVG borders when `zoomScale` is between $0.6$ and $2.2$, using the `countryOpacity` state calculation.
 3.  **States 🏛️ (Industry Families):**
-    *   *Functional Role:* Sub-cluster outlines matching specific industry types.
-    *   *Under the Hood:* Shown when `zoomScale` is between $1.2$ and $3.2$ using `stateOpacity`. Features a 🏛️ icon label.
+    - _Functional Role:_ Sub-cluster outlines matching specific industry types.
+    - _Under the Hood:_ Shown when `zoomScale` is between $1.2$ and $3.2$ using `stateOpacity`. Features a 🏛️ icon label.
 4.  **Counties 🗺️ (Industry Names):**
-    *   *Functional Role:* Localized group outlines.
-    *   *Under the Hood:* Opacity governed by `countyOpacity` when `zoomScale` is between $1.8$ and $4.0$.
+    - _Functional Role:_ Localized group outlines.
+    - _Under the Hood:_ Opacity governed by `countyOpacity` when `zoomScale` is between $1.8$ and $4.0$.
 5.  **Cities 🏙️ (Domains):**
-    *   *Functional Role:* Core functional groupings.
-    *   *Under the Hood:* Shown when `zoomScale` is between $2.2$ and $5.0$ with fine dashed borders and `🏙️` labels.
+    - _Functional Role:_ Core functional groupings.
+    - _Under the Hood:_ Shown when `zoomScale` is between $2.2$ and $5.0$ with fine dashed borders and `🏙️` labels.
 6.  **Boroughs 🚇 (Sub-Domains):**
-    *   *Functional Role:* Detailed pathway groupings.
-    *   *Under the Hood:* Shown when `zoomScale` is between $2.8$ and $6.0$ using `boroughOpacity`.
+    - _Functional Role:_ Detailed pathway groupings.
+    - _Under the Hood:_ Shown when `zoomScale` is between $2.8$ and $6.0$ using `boroughOpacity`.
 7.  **Neighborhoods 🏘️ (Functions):**
-    *   *Functional Role:* Local role collections.
-    *   *Under the Hood:* Shown when `zoomScale` is between $3.4$ and $7.0$ using `neighborhoodOpacity` with solid fine borders.
+    - _Functional Role:_ Local role collections.
+    - _Under the Hood:_ Shown when `zoomScale` is between $3.4$ and $7.0$ using `neighborhoodOpacity` with solid fine borders.
 8.  **Campuses 🏢 (Career Clusters):**
-    *   *Functional Role:* Tiny clusters mapping specific company functions.
-    *   *Under the Hood:* Shown when `zoomScale` is between $4.2$ and $8.5$ using `campusOpacity`.
+    - _Functional Role:_ Tiny clusters mapping specific company functions.
+    - _Under the Hood:_ Shown when `zoomScale` is between $4.2$ and $8.5$ using `campusOpacity`.
 9.  **Buildings 🏢 (Career Pathways):**
-    *   *Functional Role:* The smallest polygon clusters showing path endpoints.
-    *   *Under the Hood:* Rendered when `zoomScale > 5.0` using `buildingOpacity`.
+    - _Functional Role:_ The smallest polygon clusters showing path endpoints.
+    - _Under the Hood:_ Rendered when `zoomScale > 5.0` using `buildingOpacity`.
 10. **Streets & Roads (SVG road network):**
-    *   *Functional Role:* Visual lines mapping paths between roles.
-    *   *Under the Hood:* Drawn using the `roads` coordinate dataset via `<path d={road.path} />` elements when `roadsOpacity > 0` (triggered when `zoomScale > 0.8`).
+    - _Functional Role:_ Visual lines mapping paths between roles.
+    - _Under the Hood:_ Drawn using the `roads` coordinate dataset via `<path d={road.path} />` elements when `roadsOpacity > 0` (triggered when `zoomScale > 0.8`).
 
 ### 2. High-Density Role Layer
+
 11. **18,000+ Career Roles Canvas:**
-    *   *Functional Role:* Renders all coordinate nodes efficiently.
-    *   *Under the Hood:* Drawn inside the Canvas 2D context inside the `requestAnimationFrame` render loop. Matches nodes against viewport boundaries and colors them according to their sector. Fades out when `zoomScale > 1.5` to transition cleanly to DOM-rendered pins.
+    - _Functional Role:_ Renders all coordinate nodes efficiently.
+    - _Under the Hood:_ Drawn inside the Canvas 2D context inside the `requestAnimationFrame` render loop. Matches nodes against viewport boundaries and colors them according to their sector. Fades out when `zoomScale > 1.5` to transition cleanly to DOM-rendered pins.
 
 ### 3. Interactive Pins & Markers (Visible at Zoom > 1.0)
+
 12. **📍 User Location Pin ("You Are Here"):**
-    *   *Functional Role:* Shows user match center.
-    *   *Under the Hood:* Positioned using `userLocation` coordinates (`x`, `y`) scaled by `invZoom = 1 / zoomScale` to remain at a constant size. Animates with a pulsing radar wave.
+    - _Functional Role:_ Shows user match center.
+    - _Under the Hood:_ Positioned using `userLocation` coordinates (`x`, `y`) scaled by `invZoom = 1 / zoomScale` to remain at a constant size. Animates with a pulsing radar wave.
 13. **Dynamic Role Pins (Semantic LOD):**
-    *   *Functional Role:* Interactive career nodes.
-    *   *Under the Hood:*
-        *   *Zoom 1.0–1.5:* Simple circular dots. Hovering shows a tooltip with the role name.
-        *   *Zoom > 1.5:* Renders circular icons based on the role's category (Code, Stethoscope, etc.) and displays a permanent text label. Clicking triggers `handleOpenRole` and right-clicking triggers `setContextMenu`.
+    - _Functional Role:_ Interactive career nodes.
+    - _Under the Hood:_
+      - _Zoom 1.0–1.5:_ Simple circular dots. Hovering shows a tooltip with the role name.
+      - _Zoom > 1.5:_ Renders circular icons based on the role's category (Code, Stethoscope, etc.) and displays a permanent text label. Clicking triggers `handleOpenRole` and right-clicking triggers `setContextMenu`.
 14. **Emerging Roles:**
-    *   *Functional Role:* Sparkle markers showing fast-growing roles (AI Prompt Engineer, Sustainability Consultant).
-    *   *Under the Hood:* Positioned absolute at fixed coordinate positions. Clicking triggers a popup detailing the emerging market data.
+    - _Functional Role:_ Sparkle markers showing fast-growing roles (AI Prompt Engineer, Sustainability Consultant).
+    - _Under the Hood:_ Positioned absolute at fixed coordinate positions. Clicking triggers a popup detailing the emerging market data.
 15. **Exam Gate Toll-Booths:**
-    *   *Functional Role:* Represents standard gateway exams (JEE, NEET, CLAT, UPSC).
-    *   *Under the Hood:* Red tags with a white "G" logo. Clicking opens the corresponding details panel.
+    - _Functional Role:_ Represents standard gateway exams (JEE, NEET, CLAT, UPSC).
+    - _Under the Hood:_ Red tags with a white "G" logo. Clicking opens the corresponding details panel.
 16. **Co-Explore Collaborative Mentor Cursor:**
-    *   *Functional Role:* Simulated mentor cursor.
-    *   *Under the Hood:* Active when `coExploreActive` is true. Positioned at `(100, 120)` with a dialog box.
+    - _Functional Role:_ Simulated mentor cursor.
+    - _Under the Hood:_ Active when `coExploreActive` is true. Positioned at `(100, 120)` with a dialog box.
 17. **SelfGraph Centroid Indicator:**
-    *   *Functional Role:* Shows career target.
-    *   *Under the Hood:* Placed at `x: 175, y: 242`. Reads the active privacy state to switch between blue (active) and grey (private).
+    - _Functional Role:_ Shows career target.
+    - _Under the Hood:_ Placed at `x: 175, y: 242`. Reads the active privacy state to switch between blue (active) and grey (private).
 
 ### 4. Left Control Panel & Search Overlay
+
 18. **Universal Search Bar:**
-    *   *Functional Role:* Filters career nodes.
-    *   *Under the Hood:* Updates `searchQuery` state and triggers the search autocomplete view.
+    - _Functional Role:_ Filters career nodes.
+    - _Under the Hood:_ Updates `searchQuery` state and triggers the search autocomplete view.
 19. **Hamburger Menu Button:**
-    *   *Functional Role:* Slides out the main menu.
-    *   *Under the Hood:* Toggles `sidebarMode = "menu"`.
+    - _Functional Role:_ Slides out the main menu.
+    - _Under the Hood:_ Toggles `sidebarMode = "menu"`.
 20. **Voice Navigator Button (Mic Icon):**
-    *   *Functional Role:* Verbal assistant query.
-    *   *Under the Hood:* Toggles `voiceNavigatorOpen` to display the simulated speech panel.
+    - _Functional Role:_ Verbal assistant query.
+    - _Under the Hood:_ Toggles `voiceNavigatorOpen` to display the simulated speech panel.
 21. **Visual Search Button (Camera Icon):**
-    *   *Functional Role:* Scans skill trees from resumes.
-    *   *Under the Hood:* Launches the visual scanner overlay.
+    - _Functional Role:_ Scans skill trees from resumes.
+    - _Under the Hood:_ Launches the visual scanner overlay.
 22. **Navigation Button (Compass Arrow Icon):**
-    *   *Functional Role:* Quick toggle to planning route.
-    *   *Under the Hood:* Sets `sidebarMode = "pathfinder"`.
+    - _Functional Role:_ Quick toggle to planning route.
+    - _Under the Hood:_ Sets `sidebarMode = "pathfinder"`.
 23. **Co-Explore Collaborative Toggle:**
-    *   *Functional Role:* Toggles mentor pointer overlay.
-    *   *Under the Hood:* Toggles the `coExploreActive` boolean.
+    - _Functional Role:_ Toggles mentor pointer overlay.
+    - _Under the Hood:_ Toggles the `coExploreActive` boolean.
 24. **SelfGraph Profile Avatar Button:**
-    *   *Functional Role:* Opens profile settings dropdown.
-    *   *Under the Hood:* Toggles the Profile Menu panel.
+    - _Functional Role:_ Opens profile settings dropdown.
+    - _Under the Hood:_ Toggles the Profile Menu panel.
 25. **Search Autocomplete Suggestions Dropdown:**
-    *   *Functional Role:* Lists matching roles/companies/skills.
-    *   *Under the Hood:* Matches input against the JSON search keys.
+    - _Functional Role:_ Lists matching roles/companies/skills.
+    - _Under the Hood:_ Matches input against the JSON search keys.
 26. **Incognito Mode Status Banner:**
-    *   *Functional Role:* Informs user that browsing is private.
-    *   *Under the Hood:* Renders under the search bar when `isPrivate` is true.
+    - _Functional Role:_ Informs user that browsing is private.
+    - _Under the Hood:_ Renders under the search bar when `isPrivate` is true.
 
 ### 5. Sidebars (Driven by `sidebarMode`)
+
 27. **RoleView Details (18-Tab System):**
-    *   *Functional Role:* Main information hub.
-    *   *Under the Hood:* Slide-out sidebar rendering:
-        *   **Hero Image/Video Banner:** Previews day-in-the-life routines.
-        *   **Info Header Card:** Average salary, match percentage, and demand status.
-        *   **Action Row:** Plan path, Dream Board bookmark, Share, Compare, and Skill Gap AR preview.
-        *   **18 Scrollable Tabs:** Overview (toggles Neurodivergent Mode & Accessibility Support checklist), Day-in-Life, Skills Required, Match Score, Salary Progression, Career Ladder, Exam Gates, Education Paths, Companies Hiring, City Opportunities, AI Impact, Similar Roles, Lifestyle Reality, Reality Checks™, Workspace Tour, Challenge Sim, Market Trends, Next Steps.
-        *   **Founder's Venture Sandbox:** Shows VC interest and MVP parameters.
+    - _Functional Role:_ Main information hub.
+    - _Under the Hood:_ Slide-out sidebar rendering:
+      - **Hero Image/Video Banner:** Previews day-in-the-life routines.
+      - **Info Header Card:** Average salary, match percentage, and demand status.
+      - **Action Row:** Plan path, Dream Board bookmark, Share, Compare, and Skill Gap AR preview.
+      - **18 Scrollable Tabs:** Overview (toggles Neurodivergent Mode & Accessibility Support checklist), Day-in-Life, Skills Required, Match Score, Salary Progression, Career Ladder, Exam Gates, Education Paths, Companies Hiring, City Opportunities, AI Impact, Similar Roles, Lifestyle Reality, Reality Checks™, Workspace Tour, Challenge Sim, Market Trends, Next Steps.
+      - **Founder's Venture Sandbox:** Shows VC interest and MVP parameters.
 28. **Pathfinder Route Planner Panel:**
-    *   *Functional Role:* Maps progress routes.
-    *   *Under the Hood:*
-        *   **From/To Location Input Fields:** City and role inputs.
-        *   **Route Preference Selectors:** Fastest, Safest, or No-Cost preference configurations.
+    - _Functional Role:_ Maps progress routes.
+    - _Under the Hood:_
+      - **From/To Location Input Fields:** City and role inputs.
+      - **Route Preference Selectors:** Fastest, Safest, or No-Cost preference configurations.
 29. **Comparison Deck Panel:**
-    *   *Functional Role:* Grid role comparison card.
-    *   *Under the Hood:* Grid comparing up to 4 roles.
+    - _Functional Role:_ Grid role comparison card.
+    - _Under the Hood:_ Grid comparing up to 4 roles.
 30. **XP/Dream Board Sidebar:**
-    *   *Functional Role:* Tracks bookmarks list.
-    *   *Under the Hood:* Lists categories and saved targets.
+    - _Functional Role:_ Tracks bookmarks list.
+    - _Under the Hood:_ Lists categories and saved targets.
 31. **RealityCheck & Career Pulse:**
-    *   *Functional Role:* Marketplace review details.
-    *   *Under the Hood:* Displays submitted reviews and trends.
+    - _Functional Role:_ Marketplace review details.
+    - _Under the Hood:_ Displays submitted reviews and trends.
 
 ### 6. Bottom & Floating Map Overlays
+
 32. **Floating Action Buttons (FAB) (Bottom Left):**
-    *   *Functional Role:* Floating actions deck.
-    *   *Under the Hood:* Includes Pin role, Compare, Plan path, Alert me, and `+` Quick Actions Menu.
+    - _Functional Role:_ Floating actions deck.
+    - _Under the Hood:_ Includes Pin role, Compare, Plan path, Alert me, and `+` Quick Actions Menu.
 33. **Explore Chip Bottom Bar (Bottom Center):**
-    *   *Functional Role:* Filter category tray.
-    *   *Under the Hood:* Scrollable chips filtering roles in viewport.
+    - _Functional Role:_ Filter category tray.
+    - _Under the Hood:_ Scrollable chips filtering roles in viewport.
 34. **Offline Mode Banner (Top Center):**
-    *   *Functional Role:* Internet disconnect alert.
-    *   *Under the Hood:* Shows offline notification when `isOfflineMode` is active.
+    - _Functional Role:_ Internet disconnect alert.
+    - _Under the Hood:_ Shows offline notification when `isOfflineMode` is active.
 
 ### 7. Right Map Controls & Intelligence Layers
+
 35. **Recenter Compass Button:**
-    *   *Functional Role:* Resets view matrix.
-    *   *Under the Hood:* Resets pan offset and zoom scale back to default.
+    - _Functional Role:_ Resets view matrix.
+    - _Under the Hood:_ Resets pan offset and zoom scale back to default.
 36. **Zoom Controller Vertical Group:**
-    *   *Functional Role:* Zoom in/out buttons.
-    *   *Under the Hood:* Updates `zoomScale` state.
+    - _Functional Role:_ Zoom in/out buttons.
+    - _Under the Hood:_ Updates `zoomScale` state.
 37. **Map Intelligence Layers Panel:**
-    *   *Functional Role:* Data overlays.
-    *   *Under the Hood:* Panel checkboxes toggling salary heat, hiring demand, automation risk, remote-friendly, entry barrier borders, match score scaling, tier-3 accessible, and funding activity layers.
+    - _Functional Role:_ Data overlays.
+    - _Under the Hood:_ Panel checkboxes toggling salary heat, hiring demand, automation risk, remote-friendly, entry barrier borders, match score scaling, tier-3 accessible, and funding activity layers.
 
 ### 8. Right-Click Context Menu
+
 38. **Right-Click Context Menu Options:**
-    *   *Functional Role:* Quick interactions overlay.
-    *   *Under the Hood:* Popover triggered by canvas mouse context events, containing:
-        *   *Open Role Details*
-        *   *Plan My Path / Get Directions*
-        *   *Save/Unsave to Dream Board*
-        *   *Add to Comparison (up to 4)*
-        *   *Share Role Link / Embed Widget code*
-        *   *Measure Vector Distance*
+    - _Functional Role:_ Quick interactions overlay.
+    - _Under the Hood:_ Popover triggered by canvas mouse context events, containing:
+      - _Open Role Details_
+      - _Plan My Path / Get Directions_
+      - _Save/Unsave to Dream Board_
+      - _Add to Comparison (up to 4)_
+      - _Share Role Link / Embed Widget code_
+      - _Measure Vector Distance_
 
 ### 9. Immersive 360° Workspace Tour Simulator
+
 39. **360° Workspace Tour Simulator:**
-    *   *Functional Role:* Interactive workstation tour.
-    *   *Under the Hood:*
-        *   **Workspace Style Toggles:** Switches between Startup, Corporate, and Freelance designs.
-        *   **360° Panning System:** Drags camera view offset.
-        *   **Interactive Desk Hotspots:** Pulses points (Laptop, Coffee Mug, Post-It Board, Notebook) to show analytical details on click.
+    - _Functional Role:_ Interactive workstation tour.
+    - _Under the Hood:_
+      - **Workspace Style Toggles:** Switches between Startup, Corporate, and Freelance designs.
+      - **360° Panning System:** Drags camera view offset.
+      - **Interactive Desk Hotspots:** Pulses points (Laptop, Coffee Mug, Post-It Board, Notebook) to show analytical details on click.
 
 ### 10. Career Transferability Simulator
+
 40. **Career Transferability Simulator:**
-    *   *Functional Role:* Shows skill overlap details.
-    *   *Under the Hood:* Toggles transferability modal calculating gap analysis.
+    - _Functional Role:_ Shows skill overlap details.
+    - _Under the Hood:_ Toggles transferability modal calculating gap analysis.
 
 ### 11. Advanced Vector Distance Meter
+
 41. **Advanced Vector Distance Meter:**
-    *   *Functional Role:* Spatial coordinate calculator.
-    *   *Under the Hood:* Calculates Euclidean distance on the coordinate plane and updates details in the Career Similarity Distance dialog.
+    - _Functional Role:_ Spatial coordinate calculator.
+    - _Under the Hood:_ Calculates Euclidean distance on the coordinate plane and updates details in the Career Similarity Distance dialog.
 
 ### 12. Advanced Multi-Criteria Filter Dialog
+
 42. **Advanced Multi-Criteria Filter Dialog:**
-    *   *Functional Role:* Finer search overlays.
-    *   *Under the Hood:* Handles checkboxes for minimum matches, salary ranges, accessibility targets, and degree constraints.
+    - _Functional Role:_ Finer search overlays.
+    - _Under the Hood:_ Handles checkboxes for minimum matches, salary ranges, accessibility targets, and degree constraints.
 
 ### 13. Dream Board Custom Collections & Shares
+
 43. **Dream Board Collections & Shares:**
-    *   *Functional Role:* Folder and note editor.
-    *   *Under the Hood:* Handles bookmark organisation folders, diaries, notes, and pathway shares.
+    - _Functional Role:_ Folder and note editor.
+    - _Under the Hood:_ Handles bookmark organisation folders, diaries, notes, and pathway shares.
 
 ### 14. Interactive Embed Widget Generator
+
 44. **Interactive Embed Widget Generator:**
-    *   *Functional Role:* Code generator for external sites.
-    *   *Under the Hood:* Generates markdown link/iframe syntax within the Embed Modal.
-
-
+    - _Functional Role:_ Code generator for external sites.
+    - _Under the Hood:_ Generates markdown link/iframe syntax within the Embed Modal.

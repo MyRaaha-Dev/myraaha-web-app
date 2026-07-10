@@ -3190,6 +3190,75 @@ export type Database = {
         }
         Relationships: []
       }
+      explore_cards: {
+        Row: {
+          career_cluster: string | null
+          career_pathway_cluster: string | null
+          created_at: string
+          domain_name: string | null
+          function_name: string | null
+          id: string
+          industry_family: string | null
+          industry_name: string | null
+          is_active: boolean
+          job_family: string | null
+          keywords: string[] | null
+          role_name: string
+          sector_name: string | null
+          source_role_name: string
+          source_sector: string | null
+          source_table: string
+          sub_domain_name: string | null
+          sub_sector_name: string | null
+          summary: string | null
+          tags: string[] | null
+        }
+        Insert: {
+          career_cluster?: string | null
+          career_pathway_cluster?: string | null
+          created_at?: string
+          domain_name?: string | null
+          function_name?: string | null
+          id?: string
+          industry_family?: string | null
+          industry_name?: string | null
+          is_active?: boolean
+          job_family?: string | null
+          keywords?: string[] | null
+          role_name: string
+          sector_name?: string | null
+          source_role_name: string
+          source_sector?: string | null
+          source_table: string
+          sub_domain_name?: string | null
+          sub_sector_name?: string | null
+          summary?: string | null
+          tags?: string[] | null
+        }
+        Update: {
+          career_cluster?: string | null
+          career_pathway_cluster?: string | null
+          created_at?: string
+          domain_name?: string | null
+          function_name?: string | null
+          id?: string
+          industry_family?: string | null
+          industry_name?: string | null
+          is_active?: boolean
+          job_family?: string | null
+          keywords?: string[] | null
+          role_name?: string
+          sector_name?: string | null
+          source_role_name?: string
+          source_sector?: string | null
+          source_table?: string
+          sub_domain_name?: string | null
+          sub_sector_name?: string | null
+          summary?: string | null
+          tags?: string[] | null
+        }
+        Relationships: []
+      }
       explore_entity_keywords: {
         Row: {
           created_at: string
@@ -9720,6 +9789,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_favorite_subjects: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          subject_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position?: number
+          subject_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          subject_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_interest_profile: {
         Row: {
           activity_style: string | null
@@ -9877,6 +9973,66 @@ export type Database = {
           notes?: string | null
           score?: number | null
           status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_missed_subjects: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          reason: string | null
+          subject_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position?: number
+          reason?: string | null
+          subject_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          reason?: string | null
+          subject_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_onboarding_review_marks: {
+        Row: {
+          created_at: string
+          id: string
+          question_key: string
+          question_number: number | null
+          section_id: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          question_key: string
+          question_number?: number | null
+          section_id: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          question_key?: string
+          question_number?: number | null
+          section_id?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -10223,6 +10379,7 @@ export type Database = {
       }
     }
     Functions: {
+      backfill_explore_cards: { Args: never; Returns: number }
       claim_onboarding_reward: { Args: { _reward_key: string }; Returns: Json }
       compute_compass_fit: { Args: { _user_id?: string }; Returns: Json }
       consume_entitlement: {
@@ -10258,6 +10415,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_role_cards: {
+        Args: { _role_name: string; _sector?: string; _source_table?: string }
+        Returns: Json
+      }
       get_sector_trending: {
         Args: { _per_sector?: number }
         Returns: {
@@ -10280,6 +10441,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_badge_eligible: {
+        Args: { _type: string; _user_id: string }
         Returns: boolean
       }
       is_email_verified: { Args: { _email: string }; Returns: boolean }
@@ -10329,6 +10494,8 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+        Args: { _context: Json; _module: string; _route: string }
+        Returns: undefined
       }
     }
     Enums: {
