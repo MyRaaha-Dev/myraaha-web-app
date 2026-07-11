@@ -1,15 +1,11 @@
 /**
  * SplashScreen — Web beacon-splash controller (React DOM bridge).
  *
- * This component operates the static HTML splash shell baked into index.html
- * (the animated beacon / progress-bar splash screen) for the WEB app only.
+ * Operates the static HTML splash shell baked into index.html for the WEB app.
+ * On the MOBILE APK (Capacitor native), App.tsx skips rendering this component.
  *
- * On the MOBILE APK (Capacitor native), the web beacon splash is bypassed
- * entirely: App.tsx detects `Capacitor.isNativePlatform()` and skips
- * rendering this component, routing directly to /welcome (MobileWelcome).
- *
- * The original version of this file (beacon animation + progress bar logic) is
- * archived at:  src/_archived/splash/SplashScreen_beacon_v1.tsx
+ * The original React-rendered beacon version is archived at:
+ *   src/_archived/splash/SplashScreen_beacon_v1.tsx
  */
 import React, { useEffect } from "react";
 
