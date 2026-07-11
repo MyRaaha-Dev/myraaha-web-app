@@ -128,24 +128,20 @@ const OnboardingRewardBanner = ({
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          className="mx-4 sm:mx-6 mt-3 p-3.5 rounded-xl border border-gray-200 bg-[#f9fafb] shadow-sm flex items-start gap-3"
+          className="mx-4 sm:mx-6 mt-3 p-4 rounded-[20px] bg-[#e9c86a] text-white shadow-sm flex items-center gap-3.5"
         >
-          <div className="text-xl shrink-0 mt-0.5">{displayReward!.emoji}</div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <Gift size={14} className="text-primary shrink-0" />
-              <span className="font-display text-xs font-bold text-primary uppercase tracking-wider">
-                {isUnlocked ? "Reward Unlocked!" : `Unlock at ${displayReward!.percent}%`}
-              </span>
-            </div>
-            <p className="font-display text-sm font-semibold text-foreground mt-1">
-              {displayReward!.title}
-            </p>
-            <p className="font-body text-xs text-muted-foreground mt-0.5">
-              {displayReward!.description}
+          <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+            <Gift className="text-[#e9c86a]" size={20} />
+          </div>
+          <div className="flex-grow text-left">
+            <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
+              Unlock the Discovery Test for free
+            </h4>
+            <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
+              Worth ₹2,999 · All yours when you finish this module!
             </p>
           </div>
-          <button onClick={() => setDismissed(true)} className="text-muted-foreground hover:text-foreground shrink-0 ml-1" aria-label="Dismiss">
+          <button onClick={() => setDismissed(true)} className="text-white/80 hover:text-white shrink-0 ml-1" aria-label="Dismiss">
             <X size={16} />
           </button>
         </motion.div>

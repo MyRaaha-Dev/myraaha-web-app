@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Copy, ShieldCheck, Sparkles, Check } from "lucide-react";
+import { ChevronLeft, Copy, Eye, Check } from "lucide-react";
 import { toast } from "sonner";
 
 interface UIDRevealCardProps {
@@ -9,18 +8,19 @@ interface UIDRevealCardProps {
   uid: string;
   rewards?: string[];
   onContinue: () => void;
+  onBack?: () => void;
 }
 
-const UIDRevealCard = ({ fullName, uid, rewards = [], onContinue }: UIDRevealCardProps) => {
+const UIDRevealCard = ({ fullName, uid, rewards = [], onContinue, onBack }: UIDRevealCardProps) => {
   const [copied, setCopied] = useState(false);
   const [confetti, setConfetti] = useState<{ id: number; x: number; delay: number; color: string }[]>([]);
 
   useEffect(() => {
-    const items = Array.from({ length: 24 }, (_, i) => ({
+    const items = Array.from({ length: 32 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
       delay: Math.random() * 0.5,
-      color: ["hsl(48 92% 72%)", "hsl(270 96% 30%)", "hsl(270 96% 48%)", "hsl(48 92% 72%)"][Math.floor(Math.random() * 4)],
+      color: ["#FCD34D", "#5500cb", "#7c3aed", "#FFDE4D"][Math.floor(Math.random() * 4)],
     }));
     setConfetti(items);
   }, []);
@@ -28,122 +28,130 @@ const UIDRevealCard = ({ fullName, uid, rewards = [], onContinue }: UIDRevealCar
   const handleCopy = async () => {
     await navigator.clipboard.writeText(uid);
     setCopied(true);
-    toast.success("UID copied!");
+    toast.success("UID copied to clipboard!");
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const firstName = fullName ? fullName.split(" ")[0] : "Explorer";
+
   return (
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 backdrop-blur-sm p-4"
-      >
+      <div className="fixed inset-0 z-50 min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-y-auto">
+        
+        {/* Confetti celebration */}
         {confetti.map((c) => (
           <motion.div
             key={c.id}
             initial={{ y: -20, x: `${c.x}vw`, opacity: 1 }}
             animate={{ y: "110vh", opacity: 0, rotate: 360 }}
             transition={{ duration: 2.5 + Math.random() * 1.5, delay: c.delay, ease: "easeIn" }}
-            className="fixed top-0 w-2.5 h-2.5 rounded-sm pointer-events-none"
+            className="fixed top-0 w-2.5 h-2.5 rounded-sm pointer-events-none z-55"
             style={{ backgroundColor: c.color, left: `${c.x}%` }}
           />
         ))}
 
-        <motion.div
-          initial={{ scale: 0.6, opacity: 0, y: 40 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          transition={{ type: "spring", damping: 16, stiffness: 200, delay: 0.15 }}
-          className="bg-white rounded-3xl border border-border shadow-2xl max-w-md w-full overflow-hidden"
-        >
-          {/* Header */}
-          <div className="gradient-dark px-6 py-5 text-center relative overflow-hidden">
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-accent" />
-              <div className="absolute -bottom-6 -left-6 w-20 h-20 rounded-full bg-accent" />
-            </div>
-            <div className="relative">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/20 mb-2">
-                <Sparkles size={12} className="text-accent" />
-                <span className="font-body text-[10px] uppercase tracking-wider font-bold text-accent">
-                  Identity Created
-                </span>
-              </div>
-              <h2 className="font-display text-2xl text-background">Welcome, {fullName.split(" ")[0]}!</h2>
-              <p className="font-body text-xs text-background/70 mt-1">
-                Your unique MyRaaha identity is ready
-              </p>
-            </div>
+        {/* Centered vertical container */}
+        <div className="max-w-xl w-full mx-auto flex-grow flex flex-col justify-between gap-8 my-auto">
+          
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={onBack || onContinue}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors flex items-center justify-center"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
           </div>
 
-          {/* UID Card */}
-          <div className="p-6 space-y-5">
-            <div className="bg-secondary rounded-2xl p-5 border-2 border-accent/60 relative">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <p className="font-body text-[10px] uppercase tracking-wider text-primary/80 font-bold">
-                    Your MyRaaha UID
-                  </p>
-                  <p className="font-body text-[10px] text-primary/70 mt-0.5">
-                    Use this everywhere — keep it safe
-                  </p>
-                </div>
-                <ShieldCheck size={20} className="text-primary" />
-              </div>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 uid-reveal text-primary">
+          {/* Heading */}
+          <div className="text-left space-y-2 shrink-0">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
+              You’re all set, {firstName}!
+            </h1>
+            <p className="text-gray-600 text-sm font-medium leading-relaxed">
+              Your MyRaaha identity is ready.
+            </p>
+          </div>
+
+          {/* Purple UID Card */}
+          <div className="w-full bg-gradient-to-br from-[#7c3aed] to-[#5500cb] text-white p-6 rounded-[28px] shadow-lg flex flex-col gap-5 text-left shrink-0">
+            <div>
+              <p className="text-[10px] font-bold text-white/70 uppercase tracking-widest">
+                YOUR MYRAAHA UID
+              </p>
+              <div className="flex items-center justify-between mt-2.5">
+                <code className="text-2xl sm:text-3.5xl font-extrabold tracking-tight">
                   {uid}
                 </code>
                 <button
+                  type="button"
                   onClick={handleCopy}
-                  className="p-2 rounded-lg bg-primary text-white hover:bg-primary transition-colors"
-                  aria-label="Copy UID"
+                  className="bg-white hover:bg-zinc-100 text-[#5500cb] px-5 py-2.5 rounded-full font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-all"
                 >
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? (
+                    <>
+                      <Check size={14} /> COPIED
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={14} /> COPY
+                    </>
+                  )}
                 </button>
               </div>
-              <div className="mt-3 pt-3 border-t border-accent/40">
-                <p className="font-body text-[11px] text-primary/80">
-                  <strong>Display Name:</strong> {fullName}
-                </p>
-              </div>
             </div>
 
-            {rewards.length > 0 && (
-              <div className="bg-accent/20 rounded-xl p-3 space-y-2 border border-accent/40">
-                <p className="font-body text-[11px] text-foreground font-semibold flex items-center gap-1.5">
-                  <Sparkles size={12} className="text-primary" /> Rewards unlocked
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {rewards.map((reward) => (
-                    <span key={reward} className="rounded-full bg-background px-2.5 py-1 font-body text-[10px] font-semibold text-primary border border-border">
-                      {reward}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="bg-muted/40 rounded-xl p-3 space-y-1.5">
-              <p className="font-body text-[11px] text-foreground font-semibold">
-                🔒 Why this UID matters
-              </p>
-              <p className="font-body text-[11px] text-muted-foreground leading-relaxed">
-                Inside MyRaaha, only your <strong>name</strong> and <strong>UID</strong> are visible. Your email,
-                phone, date of birth, and location stay private — securely encrypted in our backend.
+            {/* Privacy note */}
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-black/10 text-white/90">
+              <Eye size={18} className="shrink-0 mt-0.5" />
+              <p className="text-xs font-medium leading-relaxed">
+                This is all anyone in MyRaaha sees. Your email, phone, date of birth and location stay private, encrypted in the background.
               </p>
             </div>
 
-            <Button
-              onClick={onContinue}
-              className="w-full bg-primary text-white rounded-full h-[52px] min-h-[52px] font-body font-semibold hover:bg-primary"
-            >
-              Enter Curiosity Compass <ArrowRight size={16} />
-            </Button>
+            {/* Divider line */}
+            <div className="border-t border-white/20 w-full" />
+
+            {/* Display Name */}
+            <div>
+              <p className="text-sm font-bold italic text-white leading-relaxed">
+                Display Name: {fullName}
+              </p>
+            </div>
           </div>
-        </motion.div>
-      </motion.div>
+
+          {/* Rewards Section */}
+          <div className="w-full text-left space-y-3.5 flex-grow flex flex-col justify-start">
+            <h3 className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase">
+              REWARDS UNLOCKED
+            </h3>
+            <div className="flex flex-wrap gap-2.5">
+              {rewards.map((reward) => (
+                <span
+                  key={reward}
+                  className="px-5 py-3 rounded-full text-sm font-semibold bg-[#FCD34D] text-[#5500cb] shadow-sm select-none"
+                >
+                  {reward}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Action button */}
+          <div className="w-full shrink-0 pt-4">
+            <button
+              type="button"
+              onClick={onContinue}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-sm sm:text-base transition-all shadow-md h-auto uppercase"
+            >
+              GO TO HOME PAGE
+            </button>
+          </div>
+
+        </div>
+      </div>
     </AnimatePresence>
   );
 };

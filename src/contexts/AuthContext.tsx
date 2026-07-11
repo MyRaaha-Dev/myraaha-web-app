@@ -82,7 +82,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const refreshProfile = async () => {
-    if (user) await fetchProfile(user.id);
+    if (user) {
+      if (user.id === "00000000-0000-0000-0000-000000000000") {
+        const saved = localStorage.getItem("myraaha_simulated_profile");
+        if (saved) {
+          try {
+            setProfile(JSON.parse(saved));
+          } catch (e) {
+            console.error(e);
+          }
+        }
+        return;
+      }
+      await fetchProfile(user.id);
+    }
   };
 
   const simulateLogin = (email: string) => {
@@ -98,7 +111,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } as any;
     setSession(mockSession);
     setUser(mockUser);
-    setProfile({
+
+    const saved = localStorage.getItem("myraaha_simulated_profile");
+    if (saved) {
+      try {
+        setProfile(JSON.parse(saved));
+        return;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    const defaultProfile = {
       id: "mock-profile-id",
       user_id: "00000000-0000-0000-0000-000000000000",
       full_name: email.split("@")[0],
@@ -111,7 +135,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         psychometric_completed: true,
         interests_completed: true,
       },
-    } as any);
+    } as any;
+    setProfile(defaultProfile);
+    localStorage.setItem("myraaha_simulated_profile", JSON.stringify(defaultProfile));
   };
 
   useEffect(() => {
@@ -203,6 +229,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         "myraaha_compass_intro_seen",
         "myraaha_initial_path",
         "myraaha_simulated_user",
+        "myraaha_simulated_profile",
       ];
       drop.forEach((k) => localStorage.removeItem(k));
     } catch {}
@@ -215,7 +242,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const updateProfile = async (updates: Partial<Profile>) => {
     if (!user || user.id === "00000000-0000-0000-0000-000000000000") {
       // For simulated user, update local profile state directly
-      setProfile(prev => prev ? { ...prev, ...updates } : null);
+      setProfile(prev => {
+        const next = prev ? { ...prev, ...updates } : null;
+        if (next) {
+          localStorage.setItem("myraaha_simulated_profile", JSON.stringify(next));
+        }
+        return next;
+      });
       return;
     }
     const { error } = await supabase

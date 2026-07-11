@@ -28,7 +28,6 @@ const LOADING_STATUSES = [
   "Assembling Venture Builder tools...",
   "Ready to launch!"
 ];
-
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete, isAppReady }) => {
   useEffect(() => {
     const splash = document.getElementById("static-splash");
@@ -43,7 +42,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete, isAppRea
     }
 
     // Capture the initial progress value already set by the HTML inline script
-    let currentProgress = (window as any).__initialProgress || 0;
+    let currentProgress = (window as Window & { __initialProgress?: number }).__initialProgress || 0;
     if (progressBar && progressBar.style.width) {
       const parsed = parseFloat(progressBar.style.width);
       if (!isNaN(parsed) && parsed > currentProgress) {

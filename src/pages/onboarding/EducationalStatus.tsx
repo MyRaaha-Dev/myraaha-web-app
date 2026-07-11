@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import {
   ArrowRight, ArrowLeft, GraduationCap, Building2, BookOpen, Layers,
   Sparkles, Trophy, Users, Target, Compass, Plus, X, CheckCircle2,
-  ChevronLeft, Clock, Contact, Heart, Brain, Briefcase, PenTool
+  ChevronLeft, Clock, Contact, Heart, Brain, Briefcase, PenTool, ChevronDown, Gift
 } from "lucide-react";
 import OnboardingProgressBar from "@/components/onboarding/OnboardingProgressBar";
 import OnboardingRewardBanner from "@/components/onboarding/OnboardingRewardBanner";
@@ -244,6 +244,11 @@ const EducationalStatus = () => {
   const [status, setStatus] = useState("");
   const [institution, setInstitution] = useState("");
   const [boardType, setBoardType] = useState("");
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
+  const [streamOpen, setStreamOpen] = useState(false);
+  const [yearOpen, setYearOpen] = useState(false);
+  const [openSkillIndex, setOpenSkillIndex] = useState<number | null>(null);
   // 2. Stream / course
   const [stream, setStream] = useState("");
   const [course, setCourse] = useState("");
@@ -258,7 +263,7 @@ const EducationalStatus = () => {
   const [hardSubjects] = useState<string[]>([]);
 
   // 4. Skills
-  const [skills, setSkills] = useState<SkillItem[]>([{ name: "", confidence: "" }]);
+  const [skills, setSkills] = useState<SkillItem[]>([{ name: "", confidence: "intermediate" }]);
   // 5. Certifications
   const [hasCerts, setHasCerts] = useState<boolean | null>(null);
   const [certs, setCerts] = useState<CertItem[]>([{ course_name: "", platform: "", completion_year: "" }]);
@@ -524,7 +529,7 @@ const EducationalStatus = () => {
       else if (step === "skills") {
         await (supabase as any).from("user_skills_profile").delete().eq("user_id", user.id);
         const skillRows = skills.filter(s => s.name.trim()).map(s => ({
-          user_id: user.id, skill_name: s.name.trim(), confidence: s.confidence || null,
+          user_id: user.id, skill_name: s.name.trim(), confidence: s.confidence || "intermediate",
         }));
         if (skillRows.length) await (supabase as any).from("user_skills_profile").insert(skillRows);
       } 
@@ -633,11 +638,14 @@ const EducationalStatus = () => {
     if (activeStep === "intro") {
       navigate("/onboarding/education/status");
     } else if (activeStep === "status") {
-      const isHigherEd = status === "class_11" || status === "class_12" || status === "undergraduate" || status === "diploma";
-      if (!isHigherEd) {
-        navigate("/onboarding/education/skills-intro");
-      } else {
+      const isCollege = status === "undergraduate" || status === "diploma";
+      const isSchoolHigherEd = status === "class_11" || status === "class_12";
+      if (isSchoolHigherEd) {
+        navigate("/onboarding/education/subjects");
+      } else if (isCollege) {
         navigate("/onboarding/education/stream");
+      } else {
+        navigate("/onboarding/education/skills-intro");
       }
     } else if (activeStep === "stream") {
       navigate("/onboarding/education/subjects");
@@ -673,7 +681,12 @@ const EducationalStatus = () => {
     } else if (activeStep === "stream") {
       navigate("/onboarding/education/status");
     } else if (activeStep === "subjects") {
-      navigate("/onboarding/education/stream");
+      const isSchoolHigherEd = status === "class_11" || status === "class_12";
+      if (isSchoolHigherEd) {
+        navigate("/onboarding/education/status");
+      } else {
+        navigate("/onboarding/education/stream");
+      }
     } else if (activeStep === "missed-subjects") {
       navigate("/onboarding/education/subjects");
     } else if (activeStep === "favorite-subjects") {
@@ -917,7 +930,7 @@ const EducationalStatus = () => {
           {/* Section label */}
           <div className="text-left">
             <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
-              MODULE 2 OF 2 | EDUCATIONAL STATUS
+              MODULE 2 OF 3 | EDUCATIONAL STATUS
             </span>
           </div>
 
@@ -978,101 +991,903 @@ const EducationalStatus = () => {
     );
   }
 
-  // ─── Custom Everything Else Intro screen (after section 3) ───────────
-  if (showSkillsIntro) {
+  if (activeStep === "status") {
+    const isCollege = status === "undergraduate" || status === "diploma";
+    const isSchoolHigherEd = status === "class_11" || status === "class_12";
+    const isHigherEd = isCollege || isSchoolHigherEd;
+
+    const displayBoards = isCollege
+      ? ["Private", "Government", "State Board", "Deemed to be University", "Autonomous", "Other"]
+      : isSchoolHigherEd || status === "school_1_10"
+      ? ["CBSE", "ICSE", "State Board", "IGCSE (Cambridge)", "IB", "Other"]
+      : ["CBSE", "ICSE", "State Board", "IGCSE (Cambridge)", "IB", "Private", "Government", "State Board", "Deemed to be University", "Autonomous", "Other"];
+
+    let dropdown2Label = "BOARD / UNIVERSITY TYPE";
+    let nameLabel = "SCHOOL / UNIVERSITY NAME";
+    let namePlaceholder = "e.g. Delhi Public School";
+
+    if (isCollege) {
+      dropdown2Label = "UNIVERSITY TYPE";
+      nameLabel = "UNIVERSITY NAME";
+      namePlaceholder = "e.g. Pearl Academy";
+    } else if (status === "class_11" || status === "class_12" || status === "school_1_10") {
+      dropdown2Label = "BOARD TYPE";
+      nameLabel = "SCHOOL NAME";
+      namePlaceholder = "e.g. Delhi Public School";
+    }
+
+    let canContinue = false;
+    if (isSchoolHigherEd) {
+      canContinue = !!status && !!boardType && !!stream && institution.trim().length > 0;
+    } else if (status) {
+      canContinue = !!boardType && institution.trim().length > 0;
+    }
+
     return (
-      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-between p-4 sm:p-8 md:p-12 overflow-y-auto">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col justify-between min-h-[85vh] sm:min-h-0 gap-8"
-        >
-          {/* Top portion containing Header, Illustration, Section info, Heading, Subtitle, Cards */}
-          <div className="flex flex-col gap-6 w-full">
-            {/* Top navigation */}
-            <div className="flex items-center justify-between w-full">
-              <button
-                type="button"
-                onClick={goBack}
-                className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
-                aria-label="Go back"
-              >
-                <ChevronLeft size={24} className="text-gray-800" />
-              </button>
-            </div>
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-x-hidden">
+        {/* Centered vertical container */}
+        <div className="max-w-xl w-full mx-auto flex-grow flex flex-col justify-between gap-8 my-auto">
+          
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
 
-            {/* Illustration */}
-            <div className="w-full flex justify-center py-2">
-              <img 
-                src={everythingElseIntroImg} 
-                alt="Everything else illustration" 
-                className="max-h-[220px] object-contain"
-              />
-            </div>
+          {/* Timeline progress indicator */}
+          <div className="w-full relative py-2 flex items-center justify-between shrink-0">
+            {/* Gray Background Line */}
+            <div className="absolute top-1/2 left-[5%] right-[5%] h-[2.5px] bg-[#E4E4E7] -translate-y-1/2 z-0" />
+            {/* Purple Active Progress Line */}
+            <div className="absolute top-1/2 left-[5%] w-[56.25%] h-[2.5px] bg-[#5500cb] -translate-y-1/2 z-0 transition-all duration-300" />
 
-            {/* Section label */}
-            <div className="text-left">
-              <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
-                MODULE 2 OF 2 | EDUCATIONAL STATUS
+            {[
+              { icon: Contact, active: true },
+              { icon: Heart, active: true },
+              { icon: BookOpen, active: true },
+              { icon: PenTool, active: false },
+              { icon: Target, active: false },
+            ].map((stepItem, idx) => {
+              const Icon = stepItem.icon;
+              return (
+                <div
+                  key={idx}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border-2 z-10 transition-all ${
+                    stepItem.active
+                      ? "bg-[#5500cb] border-[#5500cb] text-white shadow-sm"
+                      : "bg-white border-[#D4D4D8] text-[#A1A1AA]"
+                  }`}
+                >
+                  <Icon size={18} />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Golden Reward Banner */}
+          <div className="w-full p-4 rounded-[20px] bg-[#e2c45c] text-white flex items-center gap-3.5 shrink-0 shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+              <Gift className="text-[#e2c45c]" size={20} />
+            </div>
+            <div className="flex-grow text-left">
+              <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
+                Unlock the Discovery Test for free
+              </h4>
+              <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
+                Worth ₹2,999 · All yours when you finish this module!
+              </p>
+            </div>
+          </div>
+
+          {/* Main Question Content */}
+          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6 overflow-y-auto max-h-[60vh] pr-2">
+            <div>
+              <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
+                QUESTION 1 OF 4
               </span>
-            </div>
-
-            {/* Headings */}
-            <div className="text-left space-y-2">
-              <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
-                The stuff beyond marks - clubs, sport, art, code, volunteering, anything you've worked on, or trained in.
+              <h1 className="text-2xl md:text-3xl font-black text-gray-900 leading-tight mt-1">
+                Where are you in your studies right now?
               </h1>
-              <p className="text-gray-600 text-sm font-medium leading-relaxed">
-                Careers care about far more than grades, and this is your proof of what you can actually do.
+              <p className="text-gray-500 text-sm md:text-base mt-2">
+                Helps us suggest the right next education + skill moves.
               </p>
             </div>
 
-            {/* Info cards */}
-            <div className="flex flex-col gap-4">
-              {/* Card 1: What will you do */}
-              <div className="flex items-start gap-4 p-5 rounded-2xl bg-zinc-100/80">
-                <div className="p-2.5 bg-white rounded-xl shadow-sm text-gray-800 shrink-0">
-                  <Clock size={20} />
-                </div>
-                <div className="text-left space-y-1">
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                    What will you do?
-                  </p>
-                  <p className="text-[14px] font-semibold text-gray-800 italic leading-relaxed">
-                    <span className="font-bold">Add your activities, projects, courses, or certificates.</span> Totally fine to have little or none yet, just add what you've got. <span className="font-bold">About 4 minutes.</span>
-                  </p>
-                </div>
+            {/* Inputs Group */}
+            <div className="space-y-5 w-full">
+              {/* CURRENT STATUS DROPDOWN */}
+              <div className="relative">
+                <label className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase mb-1.5 block">
+                  YOUR CURRENT STATUS
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusOpen(!statusOpen);
+                    setBoardOpen(false);
+                    setStreamOpen(false);
+                    setYearOpen(false);
+                  }}
+                  className="w-full flex items-center justify-between px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all text-left"
+                >
+                  <span>
+                    {STATUS_OPTIONS.find((o) => o.value === status)?.label || "Select your status"}
+                  </span>
+                  <ChevronDown
+                    size={20}
+                    className={`text-gray-400 transition-transform duration-200 ${statusOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {statusOpen && (
+                  <div className="absolute z-50 w-full mt-2 p-3 bg-white border-2 border-gray-100 rounded-xl space-y-1 shadow-lg max-h-[220px] overflow-y-auto">
+                    {STATUS_OPTIONS.map((o) => {
+                      const isSelected = status === o.value;
+                      return (
+                        <button
+                          key={o.value}
+                          type="button"
+                          onClick={() => {
+                            setStatus(o.value);
+                            setStatusOpen(false);
+                            // Reset state for options not applicable
+                            const isNewCollege = o.value === "undergraduate" || o.value === "diploma";
+                            const allowedBoards = isNewCollege
+                              ? ["Private", "Government", "State Board", "Deemed to be University", "Autonomous", "Other"]
+                              : ["CBSE", "ICSE", "State Board", "IGCSE (Cambridge)", "IB", "Other"];
+                            if (!allowedBoards.includes(boardType)) {
+                              setBoardType("");
+                            }
+                            if (o.value !== "class_11" && o.value !== "class_12") {
+                              setStream("");
+                            }
+                          }}
+                          className={`w-full text-left px-4 py-3 rounded-lg text-[15px] font-medium transition-all ${
+                            isSelected
+                              ? "bg-[#E5D5FA] text-[#5500cb] font-semibold"
+                              : "text-gray-600 hover:bg-gray-50"
+                          }`}
+                        >
+                          {o.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              {/* Card 2: What will you unlock */}
-              <div className="flex items-start gap-4 p-5 rounded-2xl bg-gradient-to-r from-[#5500cb] to-[#7c3aed] text-white">
-                <div className="p-2.5 bg-white/10 rounded-xl text-white shrink-0">
-                  <Trophy size={20} />
+              {/* BOARD / UNIVERSITY TYPE DROPDOWN */}
+              <div className="relative">
+                <label className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase mb-1.5 block">
+                  {dropdown2Label}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBoardOpen(!boardOpen);
+                    setStatusOpen(false);
+                    setStreamOpen(false);
+                    setYearOpen(false);
+                  }}
+                  className="w-full flex items-center justify-between px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all text-left"
+                >
+                  <span>
+                    {boardType || (isCollege ? "Select University Type" : "Select Board Type")}
+                  </span>
+                  <ChevronDown
+                    size={20}
+                    className={`text-gray-400 transition-transform duration-200 ${boardOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {boardOpen && (
+                  <div className="absolute z-50 w-full mt-2 p-3 bg-white border-2 border-gray-100 rounded-xl space-y-1 shadow-lg max-h-[220px] overflow-y-auto">
+                    {displayBoards.map((b) => {
+                      const isSelected = boardType === b;
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => {
+                            setBoardType(b);
+                            setBoardOpen(false);
+                          }}
+                          className={`w-full text-left px-4 py-3 rounded-lg text-[15px] font-medium transition-all ${
+                            isSelected
+                              ? "bg-[#E5D5FA] text-[#5500cb] font-semibold"
+                              : "text-gray-600 hover:bg-gray-50"
+                          }`}
+                        >
+                          {b}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* STREAM DROPDOWN (ONLY FOR CLASS 11 / 12) */}
+              {isSchoolHigherEd && (
+                <div className="relative">
+                  <label className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase mb-1.5 block">
+                    STREAM
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStreamOpen(!streamOpen);
+                      setStatusOpen(false);
+                      setBoardOpen(false);
+                      setYearOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all text-left"
+                  >
+                    <span>
+                      {stream || "Select Stream"}
+                    </span>
+                    <ChevronDown
+                      size={20}
+                      className={`text-gray-400 transition-transform duration-200 ${streamOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+
+                  {streamOpen && (
+                    <div className="absolute z-50 w-full mt-2 p-3 bg-white border-2 border-gray-100 rounded-xl space-y-1 shadow-lg">
+                      {["Science", "Commerce", "Arts / Humanities", "Vocational"].map((s) => {
+                        const isSelected = stream === s;
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => {
+                              setStream(s);
+                              setStreamOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-3 rounded-lg text-[15px] font-medium transition-all ${
+                              isSelected
+                                ? "bg-[#E5D5FA] text-[#5500cb] font-semibold"
+                                : "text-gray-600 hover:bg-gray-50"
+                            }`}
+                          >
+                            {s}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                <div className="text-left space-y-1">
-                  <p className="text-xs font-bold text-white/70 uppercase tracking-wider">
-                    What will you unlock?
-                  </p>
-                  <p className="text-[14px] font-semibold text-white italic leading-relaxed">
-                    <span className="font-bold">Completes your persona and unlocks your reveal!</span>
-                  </p>
+              )}
+
+              {/* SCHOOL / UNIVERSITY NAME */}
+              <div>
+                <label className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase mb-1.5 block">
+                  {nameLabel}
+                </label>
+                <input
+                  type="text"
+                  value={institution}
+                  onChange={(e) => setInstitution(e.target.value)}
+                  placeholder={namePlaceholder}
+                  className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Action buttons */}
+          <div className="flex flex-col items-center gap-4 w-full shrink-0 pt-4">
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={!canContinue}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-sm sm:text-base transition-all shadow-md h-auto"
+            >
+              CONTINUE
+            </button>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  if (activeStep === "skills") {
+    const canContinue = skills.some((s) => s.name.trim().length > 0);
+
+    return (
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-x-hidden">
+        {/* Centered vertical container */}
+        <div className="max-w-xl w-full mx-auto flex-grow flex flex-col justify-between gap-8 my-auto">
+          
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
+          {/* Timeline progress indicator */}
+          <div className="w-full relative py-2 flex items-center justify-between shrink-0">
+            {/* Gray Background Line */}
+            <div className="absolute top-1/2 left-[5%] right-[5%] h-[2.5px] bg-[#E4E4E7] -translate-y-1/2 z-0" />
+            {/* Purple Active Progress Line */}
+            <div className="absolute top-1/2 left-[5%] w-[83.75%] h-[2.5px] bg-[#5500cb] -translate-y-1/2 z-0 transition-all duration-300" />
+
+            {[
+              { icon: Contact, active: true },
+              { icon: Heart, active: true },
+              { icon: BookOpen, active: true },
+              { icon: PenTool, active: true },
+              { icon: Target, active: false },
+            ].map((stepItem, idx) => {
+              const Icon = stepItem.icon;
+              return (
+                <div
+                  key={idx}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border-2 z-10 transition-all ${
+                    stepItem.active
+                      ? "bg-[#5500cb] border-[#5500cb] text-white shadow-sm"
+                      : "bg-white border-[#D4D4D8] text-[#A1A1AA]"
+                  }`}
+                >
+                  <Icon size={18} />
                 </div>
+              );
+            })}
+          </div>
+
+          {/* Golden Reward Banner */}
+          <div className="w-full p-4 rounded-[20px] bg-[#e2c45c] text-white flex items-center gap-3.5 shrink-0 shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+              <Gift className="text-[#e2c45c]" size={20} />
+            </div>
+            <div className="flex-grow text-left">
+              <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
+                Unlock the Discovery Test for free
+              </h4>
+              <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
+                Worth ₹2,999 · All yours when you finish this module!
+              </p>
+            </div>
+          </div>
+
+          {/* Main Question Content */}
+          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6 overflow-y-auto max-h-[60vh] pr-2">
+            <div>
+              <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
+                QUESTION 1 OF 4
+              </span>
+              <h1 className="text-2xl md:text-3xl font-black text-gray-900 leading-tight mt-1">
+                What skills do you have?
+              </h1>
+            </div>
+
+            {/* Inputs Group */}
+            <div className="space-y-6 w-full">
+              {skills.map((s, idx) => {
+                const stepNumStr = String(idx + 1).padStart(2, "0");
+                const isDropdownOpen = openSkillIndex === idx;
+
+                return (
+                  <div key={idx} className="space-y-3.5 pb-4 border-b border-gray-100 last:border-b-0 last:pb-0">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase">
+                        SKILL {stepNumStr}
+                      </label>
+                      {skills.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSkills(skills.filter((_, i) => i !== idx));
+                            if (openSkillIndex === idx) setOpenSkillIndex(null);
+                            else if (openSkillIndex !== null && openSkillIndex > idx) {
+                              setOpenSkillIndex(openSkillIndex - 1);
+                            }
+                          }}
+                          className="text-xs font-bold text-red-500 hover:text-red-600 transition-colors uppercase tracking-wider"
+                        >
+                          REMOVE
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Skill name input */}
+                    <input
+                      type="text"
+                      value={s.name}
+                      onChange={(e) => {
+                        const updated = [...skills];
+                        updated[idx].name = e.target.value;
+                        setSkills(updated);
+                      }}
+                      placeholder="Skill name (eg: Python, Public Speaking, Music)"
+                      className="w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                    />
+
+                    {/* Confidence Dropdown */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenSkillIndex(isDropdownOpen ? null : idx);
+                        }}
+                        className="w-full flex items-center justify-between px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all text-left"
+                      >
+                        <span className="capitalize">
+                          {s.confidence || "Intermediate"}
+                        </span>
+                        <ChevronDown
+                          size={20}
+                          className={`text-gray-400 transition-transform duration-200 ${isDropdownOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+
+                      {isDropdownOpen && (
+                        <div className="absolute z-50 w-full mt-2 p-3 bg-white border-2 border-gray-100 rounded-xl space-y-1 shadow-lg">
+                          {[
+                            { value: "beginner", label: "Beginner" },
+                            { value: "intermediate", label: "Intermediate" },
+                            { value: "advanced", label: "Advanced" }
+                          ].map((opt) => {
+                            const isSelected = (s.confidence || "intermediate") === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => {
+                                  const updated = [...skills];
+                                  updated[idx].confidence = opt.value;
+                                  setSkills(updated);
+                                  setOpenSkillIndex(null);
+                                }}
+                                className={`w-full text-left px-4 py-3 rounded-lg text-[15px] font-medium transition-all ${
+                                  isSelected
+                                    ? "bg-[#E5D5FA] text-[#5500cb] font-semibold"
+                                    : "text-gray-600 hover:bg-gray-50"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
+                );
+              })}
+
+              {/* Add another button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setSkills([...skills, { name: "", confidence: "intermediate" }]);
+                  setOpenSkillIndex(null);
+                }}
+                className="flex items-center gap-2 text-[#5500cb] hover:text-[#4500a8] font-bold text-sm tracking-wider uppercase transition-colors pt-2 select-none"
+              >
+                <Plus size={18} />
+                <span>ADD ANOTHER</span>
+              </button>
+
+            </div>
+          </div>
+
+          {/* Bottom Action buttons */}
+          <div className="flex flex-col items-center gap-4 w-full shrink-0 pt-4">
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={!canContinue}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-sm sm:text-base transition-all shadow-md h-auto"
+            >
+              CONTINUE
+            </button>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  if (activeStep === "education-congrats") {
+    return (
+      <div className="min-h-screen w-full bg-[#f3edf2] text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-x-hidden">
+        {/* Centered vertical container */}
+        <div className="max-w-xl w-full mx-auto flex-grow flex flex-col justify-between gap-8 my-auto">
+          
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate("/onboarding/preview")}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors flex items-center justify-center"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-grow flex flex-col items-center justify-center gap-6 my-auto text-center">
+            <div className="space-y-3">
+              <h1 className="text-3xl sm:text-4.5xl font-black text-gray-900 tracking-tight leading-tight">
+                Well done!
+              </h1>
+              <p className="text-sm sm:text-base text-gray-700 font-semibold leading-relaxed max-w-md mx-auto font-body">
+                You've calibrated your compass & your route's starting to find direction. Here’s a badge for you!
+              </p>
+            </div>
+
+            <div className="w-full flex justify-center py-4">
+              <img
+                src="/images/rebrand/demographics_congrats.png"
+                alt="Congratulations badge and clapping hands"
+                className="w-full max-w-[280px] sm:max-w-[360px] aspect-square object-contain select-none"
+                draggable={false}
+              />
+            </div>
+
+            {/* Action button */}
+            <div className="w-full mt-4 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate("/onboarding/education/skills-intro")}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-base transition-all shadow-xl shadow-purple-600/20 h-[58px] flex items-center justify-center uppercase border-none"
+              >
+                MOVE ONTO SECTION 03
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  if (activeStep === "help-needed") {
+    const canContinue = helpWith.length > 0;
+
+    const PREPARING_OPTIONS = [
+      "School Exams",
+      "Board Exams",
+      "JEE",
+      "NEET",
+      "CUET",
+      "CLAT",
+      "CAT",
+      "CA Foundation",
+      "Government Exams",
+      "GATE",
+      "Other",
+      "Not Preparing"
+    ];
+
+    const HELP_OPTIONS = [
+      "Skill Development",
+      "Exam Planning",
+      "Project Recommendations",
+      "College Selection",
+      "Higher Studies Plan",
+      "Scholarship Opportunities",
+      "Resume Building",
+      "Internship Guidance",
+      "Career Discovery",
+      "Career Switch Guidance",
+      "Not Preparing",
+      "Nettworking"
+    ];
+
+    const togglePreparing = (opt: string) => {
+      if (preparing.includes(opt)) {
+        setPreparing(preparing.filter((p) => p !== opt));
+      } else {
+        setPreparing([...preparing, opt]);
+      }
+    };
+
+    const toggleHelp = (opt: string) => {
+      if (helpWith.includes(opt)) {
+        setHelpWith(helpWith.filter((h) => h !== opt));
+      } else {
+        setHelpWith([...helpWith, opt]);
+      }
+    };
+
+    return (
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-x-hidden">
+        {/* Centered vertical container */}
+        <div className="max-w-xl w-full mx-auto flex-grow flex flex-col justify-between gap-8 my-auto">
+          
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await saveStepData(activeStep);
+                navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: activeStep } });
+              }}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
+
+          {/* Timeline progress indicator */}
+          <div className="w-full relative py-2 flex items-center justify-between shrink-0">
+            {/* Gray Background Line */}
+            <div className="absolute top-1/2 left-[5%] right-[5%] h-[2.5px] bg-[#E4E4E7] -translate-y-1/2 z-0" />
+            {/* Purple Active Progress Line */}
+            <div className="absolute top-1/2 left-[5%] w-[83.75%] h-[2.5px] bg-[#5500cb] -translate-y-1/2 z-0 transition-all duration-300" />
+
+            {[
+              { icon: Contact, active: true },
+              { icon: Heart, active: true },
+              { icon: BookOpen, active: true },
+              { icon: PenTool, active: true },
+              { icon: Target, active: false },
+            ].map((stepItem, idx) => {
+              const Icon = stepItem.icon;
+              return (
+                <div
+                  key={idx}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border-2 z-10 transition-all ${
+                    stepItem.active
+                      ? "bg-[#5500cb] border-[#5500cb] text-white shadow-sm"
+                      : "bg-white border-[#D4D4D8] text-[#A1A1AA]"
+                  }`}
+                >
+                  <Icon size={18} />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Golden Reward Banner */}
+          <div className="w-full p-4 rounded-[20px] bg-[#e2c45c] text-white flex items-center gap-3.5 shrink-0 shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+              <Gift className="text-[#e2c45c]" size={20} />
+            </div>
+            <div className="flex-grow text-left">
+              <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
+                Unlock the Discovery Test for free
+              </h4>
+              <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
+                Worth ₹2,999 · All yours when you finish this module!
+              </p>
+            </div>
+          </div>
+
+          {/* Main Question Content */}
+          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6 overflow-y-auto max-h-[60vh] pr-2">
+            <div>
+              <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
+                QUESTION 4 OF 4
+              </span>
+              <h1 className="text-2xl md:text-3xl font-black text-gray-900 leading-tight mt-1">
+                What are you preparing for & how can we help?
+              </h1>
+            </div>
+
+            {/* Currently Preparing For Chips */}
+            <div className="space-y-3.5 w-full">
+              <label className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase block">
+                CURRENTLY PREPARING FOR
+              </label>
+              <div className="flex flex-wrap gap-2.5 font-poppins">
+                {PREPARING_OPTIONS.map((opt) => {
+                  const isActive = preparing.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => togglePreparing(opt)}
+                      className={`px-5 py-3 rounded-full text-sm font-semibold border transition-all ${
+                        isActive
+                          ? "bg-[#5500cb] border-[#5500cb] text-white shadow-sm"
+                          : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Myraaha Can Help Me With Chips */}
+            <div className="space-y-3.5 w-full pt-2">
+              <label className="text-[11px] font-extrabold text-gray-500 tracking-wider uppercase block">
+                MYRAAHA CAN HELP ME WITH
+              </label>
+              <div className="flex flex-wrap gap-2.5 font-poppins">
+                {HELP_OPTIONS.map((opt) => {
+                  const isActive = helpWith.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => toggleHelp(opt)}
+                      className={`px-5 py-3 rounded-full text-sm font-semibold border transition-all ${
+                        isActive
+                          ? "bg-[#5500cb] border-[#5500cb] text-white shadow-sm"
+                          : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+          </div>
+
+          {/* Bottom Action buttons */}
+          <div className="flex flex-col items-center gap-4 w-full shrink-0 pt-4">
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={!canContinue}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-sm sm:text-base transition-all shadow-md h-auto uppercase"
+            >
+              CONTINUE
+            </button>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              {markedKeys.includes(getCurrentQuestionKey()) ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  // ─── Custom Everything Else Intro screen (after section 3) ───────────
+  if (showSkillsIntro) {
+    return (
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-x-hidden">
+        {/* Centered vertical container */}
+        <div className="max-w-xl w-full mx-auto flex-grow flex flex-col justify-between gap-8 my-auto">
+          
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={goBack}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+          </div>
+
+          {/* Illustration */}
+          <div className="w-full flex justify-center py-2 shrink-0">
+            <img 
+              src={everythingElseIntroImg} 
+              alt="Everything else illustration" 
+              className="max-h-[220px] object-contain select-none"
+              draggable={false}
+            />
+          </div>
+
+          {/* Label and Headings */}
+          <div className="text-left space-y-3 shrink-0 font-poppins">
+            <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
+              SECTION 3 OF 3 | EVERYTHING ELSE
+            </span>
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
+              The stuff beyond marks - clubs, sport, art, code, volunteering, anything you've worked on, or trained in.
+            </h1>
+            <p className="text-gray-600 text-sm font-medium leading-relaxed">
+              Careers care about far more than grades, and this is your proof of what you can actually do.
+            </p>
+          </div>
+
+          {/* Cards */}
+          <div className="flex flex-col gap-4 w-full">
+            {/* Card 1: What will you do */}
+            <div className="flex items-start gap-4 p-5 rounded-[20px] bg-zinc-100/90 text-gray-800">
+              <div className="p-2.5 bg-white rounded-xl shadow-sm text-gray-800 shrink-0">
+                <Clock size={20} className="text-gray-700" />
+              </div>
+              <div className="text-left space-y-1">
+                <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                  What will you do?
+                </p>
+                <p className="text-xs font-semibold text-gray-800 italic leading-relaxed">
+                  Add your activities, projects, courses, or certificates. Totally fine to have little or none yet, just add what you've got. About 4 minutes.
+                </p>
+              </div>
+            </div>
+
+            {/* Card 2: What will you unlock */}
+            <div className="flex items-start gap-4 p-5 rounded-[20px] bg-gradient-to-r from-[#5500cb] to-[#7c3aed] text-white">
+              <div className="p-2.5 bg-white/10 rounded-xl text-white shrink-0">
+                <Trophy size={20} />
+              </div>
+              <div className="text-left space-y-1">
+                <p className="text-[11px] font-bold text-white/70 uppercase tracking-wider">
+                  What will you unlock?
+                </p>
+                <p className="text-xs font-semibold text-white italic leading-relaxed">
+                  Completes your persona and unlocks your reveal!
+                </p>
               </div>
             </div>
           </div>
 
           {/* Action button */}
-          <div className="mt-8 sm:mt-0 w-full">
-            <Button
+          <div className="w-full shrink-0 pt-4">
+            <button
               type="button"
               onClick={goNext}
-              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all shadow-lg shadow-purple-600/20 h-[56px] flex items-center justify-center uppercase border-none"
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-sm sm:text-base transition-all shadow-md h-auto uppercase"
             >
               CONTINUE
-            </Button>
+            </button>
           </div>
-        </motion.div>
+
+        </div>
       </div>
     );
   }

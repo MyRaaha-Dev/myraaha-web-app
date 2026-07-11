@@ -8,8 +8,6 @@ import { toast } from "sonner";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import OnboardingProgressBar from "@/components/onboarding/OnboardingProgressBar";
 import OnboardingRewardBanner from "@/components/onboarding/OnboardingRewardBanner";
-import loginIllustration from "@/assets/auth-login-illustration.png";
-import signupIllustration from "@/assets/auth-signup-illustration.png";
 import { throttleLoginAttempt, recordLoginFailure } from "@/lib/security/authGuard";
 import { emailSchema, passwordSchema } from "@/lib/security/schemas";
 import { safeRedirect } from "@/lib/security/redirectGuard";
@@ -32,12 +30,12 @@ const getOnboardingRoute = (status?: string | null) => {
 // Published site URL — used for email confirmation redirects so users land on the
 // real published app instead of the preview (which gates with Lovable project access).
 const PUBLIC_SITE_URL =
-  (import.meta as any).env?.VITE_PUBLIC_SITE_URL ||
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PUBLIC_SITE_URL ||
   "https://myraaha.lovable.app";
 
 // Classify Supabase auth errors so we can show precise UX.
 // Returns { kind, message, retryAfter (seconds) }.
-function parseAuthError(error: any): { kind: 'rate_limited' | 'failed'; message: string; retryAfter: number } {
+function parseAuthError(error: { message?: string; status?: number } | null | undefined): { kind: 'rate_limited' | 'failed'; message: string; retryAfter: number } {
   const raw = String(error?.message || '').trim();
   const lower = raw.toLowerCase();
   // Supabase rate-limit signatures
@@ -126,11 +124,11 @@ const Auth = () => {
     if (user && profile) {
       if (profile.onboarding_status === "complete") {
         let last: string | null = null;
-        try { last = localStorage.getItem("myraaha_last_route"); } catch {}
+        try { last = localStorage.getItem("myraaha_last_route"); } catch (e) { void e; }
         // SECURITY: safeRedirect blocks open redirects, javascript:/data:/CRLF,
         // and protocol-relative URLs that could land users on a third-party origin.
         const target = safeRedirect(last && last.startsWith("/dashboard") ? last : "/dashboard", "/dashboard");
-        try { localStorage.removeItem("myraaha_pending_email"); } catch {}
+        try { localStorage.removeItem("myraaha_pending_email"); } catch (e) { void e; }
         navigate(target, { replace: true });
       } else {
         navigate(getOnboardingRoute(profile.onboarding_status), { replace: true });
@@ -214,7 +212,7 @@ const Auth = () => {
       // Use Lovable's built-in email verification. Keep emailRedirectTo simple
       // (origin-based, no query params) so it always matches the project's
       // redirect allow-list and the built-in SMTP accepts the send.
-      try { localStorage.setItem("myraaha_pending_email", email); } catch {}
+      try { localStorage.setItem("myraaha_pending_email", email); } catch (e) { void e; }
       const verifyRedirect = `${window.location.origin}/auth`;
       const { error } = await supabase.auth.signUp({
         email,
@@ -241,6 +239,8 @@ const Auth = () => {
       } else {
         setVerifyStatus('sent');
         setVerifyMessage(`Verification email sent to ${email}. Check your inbox (and spam folder) — the link confirms your account.`);
+        toast.success('Verification email sent! Check your inbox and spam folder.');
+        setIsLogin(true);
         toast.success('Verification code sent to your email!');
         navigate("/verify-email", { state: { email } });
       }
@@ -264,7 +264,7 @@ const Auth = () => {
       return;
     }
     setResending(true);
-    try { localStorage.setItem('myraaha_pending_email', target); } catch {}
+    try { localStorage.setItem('myraaha_pending_email', target); } catch (e) { void e; }
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: target,
@@ -329,7 +329,7 @@ const Auth = () => {
             >
               <div className="flex items-start gap-3">
                 <span className="text-xl">✅</span>
-                <div>
+                <div className="flex-1 min-w-0">
                   <p className="font-display text-sm font-bold text-primary">Email verified successfully!</p>
                   <p className="font-body text-xs text-primary/70 mt-0.5">
                     Please login with the same email and password you used during sign up.
@@ -398,6 +398,8 @@ const Auth = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}

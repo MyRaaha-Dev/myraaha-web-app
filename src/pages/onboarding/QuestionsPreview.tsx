@@ -15,8 +15,9 @@ interface SectionData {
 }
 
 const SECTIONS_CONFIG: SectionData[] = [
-  { id: 1, title: "MODULE 1 OF 2", subtitle: "DEMOGRAPHICS", questionsCount: 11, keyPrefix: "demographics-q" },
-  { id: 2, title: "MODULE 2 OF 2", subtitle: "EDUCATIONAL STATUS", questionsCount: 7, keyPrefix: "edu-status-q" },
+  { id: 1, title: "MODULE 1 OF 3", subtitle: "DEMOGRAPHICS", questionsCount: 9, keyPrefix: "demographics-q" },
+  { id: 2, title: "MODULE 2 OF 3", subtitle: "EDUCATIONAL STATUS", questionsCount: 3, keyPrefix: "edu-status-q" },
+  { id: 3, title: "MODULE 3 OF 3", subtitle: "EVERYTHING ELSE", questionsCount: 4, keyPrefix: "everything-q" },
 ];
 
 export default function QuestionsPreview() {
@@ -28,6 +29,7 @@ export default function QuestionsPreview() {
   const [expandedSections, setExpandedSections] = useState<Record<number, boolean>>({
     1: true,
     2: false,
+    3: false,
   });
 
   // DB Fetched states for checking completion status
@@ -61,7 +63,8 @@ export default function QuestionsPreview() {
         // Refresh the profile to get latest demographics in real-time
         await refreshProfile();
 
-        const [eduRes, subjRes, skillRes, certRes, expRes, marksRes] = await Promise.all([
+        const [profileRes, eduRes, subjRes, skillRes, certRes, expRes, marksRes] = await Promise.all([
+          supabase.from("profiles").select("onboarding_status").eq("user_id", user.id).maybeSingle(),
           supabase.from("user_education_status").select("*").eq("user_id", user.id).maybeSingle(),
           supabase.from("user_subjects").select("*").eq("user_id", user.id),
           supabase.from("user_skills_profile").select("*").eq("user_id", user.id),
@@ -75,6 +78,13 @@ export default function QuestionsPreview() {
         if (skillRes.data) setSkills(skillRes.data);
         if (certRes.data) setCerts(certRes.data);
         if (expRes.data) setExps(expRes.data);
+
+        const dbStatus = profileRes?.data?.onboarding_status;
+        setExpandedSections({
+          1: dbStatus !== "educational_status" && dbStatus !== "consent",
+          2: dbStatus === "educational_status",
+          3: dbStatus === "consent",
+        });
 
         if (marksRes?.data?.length) {
           const dbKeys: string[] = marksRes.data.map((r: any) => r.question_key);
@@ -101,12 +111,10 @@ export default function QuestionsPreview() {
     let key = "";
     if (sectionId === 1) {
       key = `discovery-q${qNum}`;
+    } else if (sectionId === 2) {
+      key = `performance-q${qNum}`;
     } else {
-      if (qNum <= 3) {
-        key = `performance-q${qNum}`;
-      } else {
-        key = `everything-q${qNum - 3}`;
-      }
+      key = `everything-q${qNum}`;
     }
 
     // 1. Check if marked for review
@@ -124,21 +132,18 @@ export default function QuestionsPreview() {
         case 1: isAnswered = (!!profile?.full_name || !!demoAnswers.full_name) && !!demoAnswers.preferred_name; break;
         case 2: isAnswered = !!profile?.gender_identity || !!demoAnswers.gender_identity; break;
         case 3: isAnswered = !!profile?.age_group || !!demoAnswers.age_group; break;
-        case 4: isAnswered = !!profile?.date_of_birth || !!demoAnswers.date_of_birth; break;
-        case 5: isAnswered = !!profile?.location || !!demoAnswers.location; break;
-        case 6: isAnswered = !!profile?.location_type || !!demoAnswers.location_type; break;
-        case 7: isAnswered = !!profile?.primary_device || !!demoAnswers.primary_device; break;
-        case 8: isAnswered = !!profile?.digital_comfort || !!demoAnswers.digital_comfort; break;
-        case 9: isAnswered = !!profile?.ai_comfort || !!demoAnswers.ai_comfort; break;
-        case 10: isAnswered = !!profile?.time_commitment || !!demoAnswers.time_commitment; break;
-        case 11: isAnswered = !!profile?.weekly_hours || !!demoAnswers.weekly_hours; break;
+        case 4: isAnswered = (!!profile?.date_of_birth || !!demoAnswers.date_of_birth) && (!!profile?.location || !!demoAnswers.location); break;
+        case 5: isAnswered = !!profile?.location_type || !!demoAnswers.location_type; break;
+        case 6: isAnswered = !!profile?.digital_comfort || !!demoAnswers.digital_comfort; break;
+        case 7: isAnswered = !!profile?.ai_comfort || !!demoAnswers.ai_comfort; break;
+        case 8: isAnswered = !!profile?.time_commitment || !!demoAnswers.time_commitment; break;
+        case 9: isAnswered = !!profile?.weekly_hours || !!demoAnswers.weekly_hours; break;
       }
     } else if (sectionId === 2) {
       // Educational Status
       switch (qNum) {
         case 1: isAnswered = !!eduStatus?.educational_status; break;
         case 2: {
-          // Section 2 is only applicable for high-school/college. If other status, it's auto-completed/skipped.
           const statusVal = eduStatus?.educational_status;
           const isHigherEd = statusVal === "class_11" || statusVal === "class_12" || statusVal === "undergraduate" || statusVal === "diploma";
           if (!isHigherEd && !!statusVal) {
@@ -149,10 +154,14 @@ export default function QuestionsPreview() {
           break;
         }
         case 3: isAnswered = subjects.length > 0; break;
-        case 4: isAnswered = skills.length > 0; break;
-        case 5: isAnswered = certs.length > 0; break;
-        case 6: isAnswered = exps.length > 0; break;
-        case 7: isAnswered = !!eduStatus?.looking_for_help && eduStatus.looking_for_help.length > 0; break;
+      }
+    } else if (sectionId === 3) {
+      // Everything Else
+      switch (qNum) {
+        case 1: isAnswered = skills.length > 0; break;
+        case 2: isAnswered = certs.length > 0; break;
+        case 3: isAnswered = exps.length > 0; break;
+        case 4: isAnswered = !!eduStatus?.looking_for_help && eduStatus.looking_for_help.length > 0; break;
       }
     }
 
@@ -168,9 +177,7 @@ export default function QuestionsPreview() {
         "gender",
         "age",
         "birth-date",
-        "location",
         "area-type",
-        "device",
         "digital-comfort",
         "ai-comfort",
         "weekly-schedule",
@@ -178,16 +185,11 @@ export default function QuestionsPreview() {
       ];
       navigate("/onboarding/demographics/" + DEMOGRAPHICS_STEPS[qNum]);
     } else if (sectionId === 2) {
-      const EDUCATION_STEPS = [
-        "status",
-        "stream",
-        "subjects",
-        "skills",
-        "certifications",
-        "experience",
-        "help-needed"
-      ];
+      const EDUCATION_STEPS = ["status", "stream", "subjects"];
       navigate("/onboarding/education/" + EDUCATION_STEPS[qNum - 1]);
+    } else if (sectionId === 3) {
+      const EVERYTHING_STEPS = ["skills", "certifications", "experience", "help-needed"];
+      navigate("/onboarding/education/" + EVERYTHING_STEPS[qNum - 1]);
     }
   };
 
@@ -195,17 +197,16 @@ export default function QuestionsPreview() {
   const getNextStep = () => {
     // Check which sections are open and return the next logical action
     if (expandedSections[1]) return { label: "MOVE ONTO MODULE 2", id: 2 };
-    return { label: "CONTINUE TO CONSENT", id: 3 };
+    if (expandedSections[2]) return { label: "MOVE ONTO MODULE 3", id: 3 };
+    return { label: "CONTINUE TO CONSENT", id: 4 };
   };
 
   const handleNextAction = () => {
     const next = getNextStep();
-    if (next.id <= 2) {
-      // Expand next section and collapse others
-      setExpandedSections({
-        1: next.id === 1,
-        2: next.id === 2,
-      });
+    if (next.id === 2) {
+      navigate("/onboarding/education");
+    } else if (next.id === 3) {
+      navigate("/onboarding/education/education-congrats");
     } else {
       // Navigate to consent page
       navigate("/onboarding/consent");

@@ -97,6 +97,7 @@ const ConsentStep = () => {
           uid={generatedUid || profile.public_uid || "MR-XXXXXX"}
           rewards={ONBOARDING_REWARDS.map((reward) => reward.title)}
           onContinue={handleEnterApp}
+          onBack={() => setShowUID(false)}
         />
       )}
       <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-6 py-4 pb-6">

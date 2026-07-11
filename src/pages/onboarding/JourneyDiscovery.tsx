@@ -9,7 +9,7 @@ import {
   ArrowRight, ArrowLeft, User, Users,
   Calendar, GraduationCap, BookOpen, Monitor, Zap,
   Bot, Clock, Timer, MapPin, Languages, CheckCircle2,
-  Trophy, ChevronLeft, Contact, Heart, Target, Brain, Compass, PencilRuler
+  Trophy, ChevronLeft, Contact, Heart, Target, Brain, Compass, PencilRuler, Gift
 } from "lucide-react";
 import OnboardingProgressBar from "@/components/onboarding/OnboardingProgressBar";
 import OnboardingRewardBanner from "@/components/onboarding/OnboardingRewardBanner";
@@ -82,16 +82,6 @@ const demographicQuestions: DemographicQuestion[] = [
     required: true,
   },
   {
-    id: "location",
-    section: "Geography & Language",
-    question: "Where are you located? 📍",
-    icon: MapPin,
-    iconColor: "text-primary",
-    type: "text",
-    placeholder: "City, State",
-    required: true,
-  },
-  {
     id: "location_type",
     section: "Geography & Language",
     question: "What type of area do you currently live in? 📍",
@@ -107,22 +97,7 @@ const demographicQuestions: DemographicQuestion[] = [
     ],
     required: true,
   },
-  {
-    id: "primary_device",
-    section: "Access & Digital Comfort",
-    question: "What's your primary device for learning? 💻",
-    icon: Monitor,
-    iconColor: "text-indigo",
-    type: "single",
-    options: [
-      { label: "Smartphone (personal)", value: "smartphone_personal" },
-      { label: "Smartphone (shared)", value: "smartphone_shared" },
-      { label: "Laptop / Desktop", value: "laptop" },
-      { label: "Public computer", value: "public_computer" },
-      { label: "Limited access", value: "limited_access" },
-    ],
-    required: true,
-  },
+
   {
     id: "digital_comfort",
     section: "Access & Digital Comfort",
@@ -192,14 +167,41 @@ const DEMOGRAPHICS_STEPS = [
   "gender",
   "age",
   "birth-date",
-  "location",
   "area-type",
-  "device",
   "digital-comfort",
   "ai-comfort",
   "weekly-schedule",
-  "weekly-hours"
+  "weekly-hours",
+  "congrats"
 ];
+
+const convertDMYtoYMD = (val: string) => {
+  if (!val) return "";
+  const parts = val.split("/");
+  if (parts.length === 3) {
+    const day = parts[0].padStart(2, '0');
+    const month = parts[1].padStart(2, '0');
+    const year = parts[2];
+    if (day && month && year && year.length === 4) {
+      return `${year}-${month}-${day}`;
+    }
+  }
+  return val;
+};
+
+const convertYMDtoDMY = (val: string) => {
+  if (!val) return "";
+  const parts = val.split("-");
+  if (parts.length === 3) {
+    const year = parts[0];
+    const month = parts[1];
+    const day = parts[2];
+    if (day && month && year) {
+      return `${day}/${month}/${year}`;
+    }
+  }
+  return val;
+};
 
 const JourneyDiscovery = () => {
   const { profile, updateProfile, user } = useAuth();
@@ -230,6 +232,38 @@ const JourneyDiscovery = () => {
     }
     return initial;
   });
+
+  const [dobInput, setDobInput] = useState(() => convertYMDtoDMY(answers.date_of_birth || ""));
+
+  useEffect(() => {
+    if (answers.date_of_birth) {
+      setDobInput(convertYMDtoDMY(answers.date_of_birth));
+    }
+  }, [answers.date_of_birth]);
+
+  const handleDobChange = (val: string) => {
+    let cleaned = val.replace(/\D/g, "");
+    if (cleaned.length > 8) cleaned = cleaned.slice(0, 8);
+    
+    let formatted = cleaned;
+    if (cleaned.length > 4) {
+      formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}/${cleaned.slice(4)}`;
+    } else if (cleaned.length > 2) {
+      formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2)}`;
+    }
+    
+    setDobInput(formatted);
+
+    if (formatted.length === 10) {
+      const ymd = convertDMYtoYMD(formatted);
+      const d = new Date(ymd);
+      if (!isNaN(d.getTime())) {
+        setAnswers(prev => ({ ...prev, date_of_birth: ymd }));
+      }
+    } else {
+      setAnswers(prev => ({ ...prev, date_of_birth: "" }));
+    }
+  };
 
   const [markedKeys, setMarkedKeys] = useState<string[]>(() => {
     try {
@@ -327,7 +361,7 @@ const JourneyDiscovery = () => {
     }
   };
 
-  const currentQ = demographicQuestions[step];
+  const currentQ = demographicQuestions[step] || demographicQuestions[0];
   const totalSteps = demographicQuestions.length;
   const progressPercent = 25 + Math.round((step / totalSteps) * 30);
 
@@ -335,7 +369,9 @@ const JourneyDiscovery = () => {
     ? true
     : step === 0
       ? (!!answers.full_name?.trim() && !!answers.preferred_name?.trim())
-      : !!answers[currentQ.id]?.trim();
+      : activeStepName === "birth-date"
+        ? (!!answers.date_of_birth && /^\d{4}-\d{2}-\d{2}$/.test(answers.date_of_birth) && !!answers.location?.trim())
+        : !!answers[currentQ?.id]?.trim();
 
   const handleFieldChange = (field: string, value: string) => {
     setAnswers(prev => ({ ...prev, [field]: value }));
@@ -426,7 +462,7 @@ const JourneyDiscovery = () => {
       },
       onboarding_status: "educational_status" as any,
     } as any);
-    navigate("/onboarding/education");
+    navigate("/onboarding/preview");
   };
 
   const sectionLabel = currentQ.section;
@@ -462,7 +498,7 @@ const JourneyDiscovery = () => {
           {/* Text content */}
           <div className="space-y-3">
             <p className="text-[11px] sm:text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
-              MODULE 1 OF 2 <span className="mx-1 text-muted-foreground/30">|</span> DEMOGRAPHICS
+              MODULE 1 OF 3 <span className="mx-1 text-muted-foreground/30">|</span> DEMOGRAPHICS
             </p>
             <h1 className="text-2xl sm:text-3.5xl font-extrabold text-foreground tracking-tight leading-tight">
               Let's start with where you're standing
@@ -553,7 +589,7 @@ const JourneyDiscovery = () => {
             {/* Connecting Line background */}
             <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
             {/* Active connecting line */}
-            <div className="absolute top-1/2 left-[5%] w-[16%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+            <div className="absolute top-1/2 left-[5%] w-[10%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
             
             {/* Circle 1 */}
             <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
@@ -561,7 +597,7 @@ const JourneyDiscovery = () => {
             </div>
 
             {/* Circle 2 */}
-            <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
               <Heart size={20} />
             </div>
 
@@ -572,15 +608,10 @@ const JourneyDiscovery = () => {
 
             {/* Circle 4 */}
             <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
-              <Brain size={20} />
+              <PencilRuler size={20} />
             </div>
 
             {/* Circle 5 */}
-            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
-              <Compass size={20} />
-            </div>
-
-            {/* Circle 6 */}
             <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
               <Target size={20} />
             </div>
@@ -686,7 +717,7 @@ const JourneyDiscovery = () => {
             {/* Connecting Line background */}
             <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
             {/* Active connecting line */}
-            <div className="absolute top-1/2 left-[5%] w-[16%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+            <div className="absolute top-1/2 left-[5%] w-[35%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
             
             {/* Circle 1 */}
             <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
@@ -705,15 +736,10 @@ const JourneyDiscovery = () => {
 
             {/* Circle 4 */}
             <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
-              <Brain size={20} />
+              <PencilRuler size={20} />
             </div>
 
             {/* Circle 5 */}
-            <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
-              <Compass size={20} />
-            </div>
-
-            {/* Circle 6 */}
             <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
               <Target size={20} />
             </div>
@@ -826,7 +852,7 @@ const JourneyDiscovery = () => {
               {/* Connecting Line background */}
               <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
               {/* Active connecting line */}
-              <div className="absolute top-1/2 left-[5%] w-[27%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+              <div className="absolute top-1/2 left-[5%] w-[35%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
               
               {/* Circle 1 */}
               <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
@@ -845,15 +871,10 @@ const JourneyDiscovery = () => {
 
               {/* Circle 4 */}
               <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
-                <Brain size={20} />
-              </div>
-
-              {/* Circle 5 */}
-              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
                 <PencilRuler size={20} />
               </div>
 
-              {/* Circle 6 */}
+              {/* Circle 5 */}
               <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
                 <Target size={20} />
               </div>
@@ -919,6 +940,931 @@ const JourneyDiscovery = () => {
             </button>
           </div>
         </motion.div>
+      </div>
+    );
+  }
+
+  if (activeStepName === "birth-date") {
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
+        <OnboardingProgressBar progress={progressPercent} />
+        <OnboardingRewardBanner currentProgress={progressPercent} />
+        <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-4 sm:p-8 flex flex-col gap-6"
+          >
+            {/* Top portion containing Header, Progress, Title, Options */}
+            <div className="flex flex-col gap-6 w-full">
+              {/* Top navigation */}
+              <div className="flex items-center justify-between w-full">
+                <button
+                  onClick={handleBack}
+                  className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+                  aria-label="Go back"
+                >
+                  <ChevronLeft size={24} className="text-gray-800" />
+                </button>
+                <button
+                  onClick={async () => {
+                    await saveProgress(answers);
+                    navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
+                  }}
+                  className="px-5 py-2.5 bg-[#E5E5E5] hover:bg-gray-300 text-[#7E7E7E] font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+                >
+                  PREVIEW
+                </button>
+              </div>
+
+              {/* Timeline progress indicator */}
+              <div className="w-full relative py-4 flex items-center justify-between px-1">
+                {/* Connecting Line background */}
+                <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
+                {/* Active connecting line */}
+                <div className="absolute top-1/2 left-[5%] w-[35%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+                
+                {/* Circle 1 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                  <Contact size={20} />
+                </div>
+
+                {/* Circle 2 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                  <Heart size={20} />
+                </div>
+
+                {/* Circle 3 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                  <BookOpen size={20} />
+                </div>
+
+                {/* Circle 4 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                  <PencilRuler size={20} />
+                </div>
+
+                {/* Circle 5 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                  <Target size={20} />
+                </div>
+              </div>
+
+              {/* Form Fields Stack */}
+              <div className="flex flex-col gap-6 text-left w-full">
+                {/* Question 4: DOB */}
+                <div className="space-y-2">
+                  <p className="text-[11px] sm:text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+                    QUESTION 4 OF 10
+                  </p>
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-tight">
+                    When were you born?
+                  </h2>
+                  <Input
+                    type="text"
+                    placeholder="DD/MM/YYYY"
+                    value={dobInput}
+                    onChange={(e) => handleDobChange(e.target.value)}
+                    className="w-full px-4 py-6 rounded-2xl border border-gray-300 bg-transparent focus-visible:ring-2 focus-visible:ring-[#5500cb] font-body text-base mt-2"
+                  />
+                </div>
+
+                {/* Question 5: Location */}
+                <div className="space-y-2">
+                  <p className="text-[11px] sm:text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+                    QUESTION 5 OF 10
+                  </p>
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-tight">
+                    Where are you located?
+                  </h2>
+                  <Input
+                    type="text"
+                    placeholder="City, State"
+                    value={answers.location || ""}
+                    onChange={(e) => handleFieldChange("location", e.target.value)}
+                    className="w-full px-4 py-6 rounded-2xl border border-gray-300 bg-transparent focus-visible:ring-2 focus-visible:ring-[#5500cb] font-body text-base mt-2"
+                    onKeyDown={(e) => e.key === "Enter" && canNext && handleNext()}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom portion containing Continue, Mark for Review */}
+            <div className="flex flex-col items-center gap-4 w-full mt-6">
+              <Button
+                onClick={handleNext}
+                disabled={!canNext}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all shadow-lg shadow-purple-600/20 h-[56px] flex items-center justify-center uppercase border-none"
+              >
+                CONTINUE
+              </Button>
+              
+              <button
+                onClick={() => {
+                  toggleMarkedForReview("discovery-q4");
+                }}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+              >
+                {markedKeys.includes("discovery-q4") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeStepName === "area-type") {
+    const selectedArea = answers.location_type || "";
+
+    const areaOptions = [
+      { label: "Metro City", value: "metro" },
+      { label: "Tier 1 City", value: "tier_1" },
+      { label: "Tier 2 City", value: "tier_2" },
+      { label: "Tier 3 City", value: "tier_3" },
+      { label: "Rural Area", value: "rural" }
+    ];
+
+    return (
+      <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
+        <OnboardingProgressBar progress={progressPercent} />
+        <OnboardingRewardBanner currentProgress={progressPercent} />
+        
+        <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-4 sm:p-8 flex flex-col gap-6"
+          >
+            {/* Top portion containing Header, Progress, Title, Options */}
+            <div className="flex flex-col gap-6 w-full">
+              {/* Top navigation */}
+              <div className="flex items-center justify-between w-full">
+                <button
+                  onClick={handleBack}
+                  className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
+                  aria-label="Go back"
+                >
+                  <ChevronLeft size={24} className="text-gray-800" />
+                </button>
+                <button
+                  onClick={async () => {
+                    await saveProgress(answers);
+                    navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
+                  }}
+                  className="px-5 py-2.5 bg-[#E5E5E5] hover:bg-gray-300 text-[#7E7E7E] font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+                >
+                  PREVIEW
+                </button>
+              </div>
+
+              {/* Timeline progress indicator */}
+              <div className="w-full relative py-4 flex items-center justify-between px-1">
+                {/* Connecting Line background */}
+                <div className="absolute top-1/2 left-[5%] right-[5%] h-[2px] bg-gray-200 -translate-y-1/2 z-0" />
+                {/* Active connecting line */}
+                <div className="absolute top-1/2 left-[5%] w-[35%] h-[2px] bg-[#5500cb] -translate-y-1/2 z-0" />
+                
+                {/* Circle 1 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                  <Contact size={20} />
+                </div>
+
+                {/* Circle 2 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                  <Heart size={20} />
+                </div>
+
+                {/* Circle 3 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                  <BookOpen size={20} />
+                </div>
+
+                {/* Circle 4 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                  <PencilRuler size={20} />
+                </div>
+
+                {/* Circle 5 */}
+                <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                  <Target size={20} />
+                </div>
+              </div>
+
+              {/* Heading */}
+              <div className="text-left">
+                <span className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                  QUESTION 6 OF 11
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight leading-tight mt-1">
+                  What type of area do you currently live in?
+                </h1>
+              </div>
+
+              {/* Options List */}
+              <div className="flex flex-col gap-3">
+                {areaOptions.map((opt) => {
+                  const isSelected = selectedArea === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => handleFieldChange("location_type", opt.value)}
+                      className={`w-full text-left p-5 rounded-2xl border-2 transition-all flex items-center gap-4 ${
+                        isSelected
+                          ? "border-[#5500cb] bg-[#EAE4FC] text-[#5500cb]"
+                          : "border-gray-200 bg-white text-[#7E7E7E] hover:border-[#5500cb]/30"
+                      }`}
+                    >
+                      {/* Radio indicator */}
+                      <div className="relative flex items-center justify-center shrink-0">
+                        {isSelected ? (
+                          <div className="w-5 h-5 rounded-full border-2 border-[#5500cb] flex items-center justify-center">
+                            <div className="w-2.5 h-2.5 rounded-full bg-[#5500cb]" />
+                          </div>
+                        ) : (
+                          <div className="w-5 h-5 rounded-full border-2 border-gray-300" />
+                        )}
+                      </div>
+                      <span className={`text-[15px] font-semibold ${isSelected ? "text-[#5500cb]" : "text-[#7E7E7E]"}`}>
+                        {opt.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Bottom portion containing Continue, Mark for Review */}
+            <div className="flex flex-col items-center gap-4 w-full mt-6">
+              <Button
+                onClick={handleNext}
+                disabled={!selectedArea}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all shadow-lg shadow-purple-600/20 h-[56px] flex items-center justify-center uppercase border-none"
+              >
+                CONTINUE
+              </Button>
+              
+              <button
+                onClick={() => {
+                  toggleMarkedForReview("discovery-q5");
+                }}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+              >
+                {markedKeys.includes("discovery-q5") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeStepName === "digital-comfort") {
+    const selectedComfort = answers.digital_comfort || "";
+
+    const comfortOptions = [
+      { label: "Very comfortable", value: "very_comfortable" },
+      { label: "Comfortable", value: "comfortable" },
+      { label: "Somewhat unsure", value: "somewhat_unsure" },
+      { label: "Not very comfortable", value: "not_comfortable" }
+    ];
+
+    return (
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins overflow-x-hidden">
+        {/* Top navigation */}
+        <header className="w-full max-w-xl mx-auto px-6 py-6 md:py-8 flex items-center justify-between shrink-0">
+          <button
+            onClick={handleBack}
+            className="p-2 text-foreground hover:bg-gray-100 rounded-full transition-colors flex items-center justify-center"
+            aria-label="Go back"
+          >
+            <ChevronLeft size={24} className="text-gray-800 stroke-[2.5]" />
+          </button>
+          <button
+            onClick={async () => {
+              await saveProgress(answers);
+              navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
+            }}
+            className="px-6 py-2.5 bg-[#D6D6D6] hover:bg-gray-300 text-[#7E7E7E] font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+          >
+            PREVIEW
+          </button>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col justify-center px-6 py-4 md:py-8 max-w-xl w-full mx-auto">
+          <div className="flex flex-col gap-6 w-full">
+            
+            {/* Timeline progress indicator */}
+            <div className="w-full relative py-2 flex items-center justify-between">
+              {/* Connecting Line background */}
+              <div className="absolute top-1/2 left-[5%] right-[5%] h-[3px] bg-gray-200 -translate-y-1/2 z-0" />
+              {/* Active connecting line */}
+              <div className="absolute top-1/2 left-[5%] w-[38%] h-[3px] bg-[#5500cb] -translate-y-1/2 z-0" />
+              
+              {/* Circle 1 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Contact size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 2 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Heart size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 3 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <BookOpen size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 4 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <PencilRuler size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 5 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Target size={20} className="stroke-[1.5]" />
+              </div>
+            </div>
+
+            {/* Gold/Yellow Reward Card */}
+            <div className="w-full bg-[#E5C55F] p-4 sm:p-5 rounded-3xl flex items-center gap-4 text-white shadow-sm">
+              <div className="bg-white p-2.5 rounded-2xl flex items-center justify-center shrink-0 shadow-sm animate-pulse">
+                <Gift className="text-[#E5C55F]" size={24} />
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="font-bold italic text-[15px] sm:text-base leading-tight">
+                  Unlock the Discovery Test for free
+                </span>
+                <span className="text-white/95 text-[11px] sm:text-xs font-semibold leading-relaxed mt-0.5 font-body">
+                  Worth ₹2,999 · All yours when you finish this module!
+                </span>
+              </div>
+            </div>
+
+            {/* Question Header */}
+            <div className="space-y-2 mt-2 text-left">
+              <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
+                QUESTION 8 OF 11
+              </span>
+              <h1 className="text-3xl sm:text-4.5xl font-black text-gray-900 tracking-tight leading-tight">
+                How comfortable are you using digital tools for learning?
+              </h1>
+            </div>
+
+            {/* Options List */}
+            <div className="flex flex-col gap-3.5 mt-2">
+              {comfortOptions.map((opt) => {
+                const isSelected = selectedComfort === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleFieldChange("digital_comfort", opt.value)}
+                    className={`w-full text-left p-5 rounded-3xl border-2 transition-all flex items-center gap-4 ${
+                      isSelected
+                        ? "border-[#5500cb] bg-[#EAE4FC] text-[#5500cb]"
+                        : "border-gray-200 bg-white text-[#7E7E7E] hover:border-[#5500cb]/30"
+                    }`}
+                  >
+                    {/* Radio Indicator */}
+                    <div className="relative flex items-center justify-center shrink-0">
+                      {isSelected ? (
+                        <div className="w-5 h-5 rounded-full border-2 border-[#5500cb] flex items-center justify-center">
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#5500cb]" />
+                        </div>
+                      ) : (
+                        <div className="w-5 h-5 rounded-full border-2 border-gray-300" />
+                      )}
+                    </div>
+                    <span className={`text-[16px] font-bold ${isSelected ? "text-[#5500cb]" : "text-[#7E7E7E]"}`}>
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col items-center gap-4 w-full mt-4">
+              <button
+                onClick={handleNext}
+                disabled={!selectedComfort}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-base transition-all shadow-xl shadow-purple-600/20 h-[58px] flex items-center justify-center uppercase border-none"
+              >
+                CONTINUE
+              </button>
+              
+              <button
+                onClick={() => toggleMarkedForReview("discovery-q6")}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+              >
+                {markedKeys.includes("discovery-q6") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (activeStepName === "ai-comfort") {
+    const selectedComfort = answers.ai_comfort || "";
+
+    const comfortOptions = [
+      { label: "Very comfortable", value: "very_comfortable" },
+      { label: "Comfortable", value: "comfortable" },
+      { label: "Somewhat unsure", value: "somewhat_unsure" },
+      { label: "Not very comfortable", value: "not_comfortable" }
+    ];
+
+    return (
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins overflow-x-hidden">
+        {/* Top navigation */}
+        <header className="w-full max-w-xl mx-auto px-6 py-6 md:py-8 flex items-center justify-between shrink-0">
+          <button
+            onClick={handleBack}
+            className="p-2 text-foreground hover:bg-gray-100 rounded-full transition-colors flex items-center justify-center"
+            aria-label="Go back"
+          >
+            <ChevronLeft size={24} className="text-gray-800 stroke-[2.5]" />
+          </button>
+          <button
+            onClick={async () => {
+              await saveProgress(answers);
+              navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
+            }}
+            className="px-6 py-2.5 bg-[#D6D6D6] hover:bg-gray-300 text-[#7E7E7E] font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+          >
+            PREVIEW
+          </button>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col justify-center px-6 py-4 md:py-8 max-w-xl w-full mx-auto">
+          <div className="flex flex-col gap-6 w-full">
+            
+            {/* Timeline progress indicator */}
+            <div className="w-full relative py-2 flex items-center justify-between">
+              {/* Connecting Line background */}
+              <div className="absolute top-1/2 left-[5%] right-[5%] h-[3px] bg-gray-200 -translate-y-1/2 z-0" />
+              {/* Active connecting line */}
+              <div className="absolute top-1/2 left-[5%] w-[38%] h-[3px] bg-[#5500cb] -translate-y-1/2 z-0" />
+              
+              {/* Circle 1 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Contact size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 2 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Heart size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 3 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <BookOpen size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 4 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <PencilRuler size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 5 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Target size={20} className="stroke-[1.5]" />
+              </div>
+            </div>
+
+            {/* Gold/Yellow Reward Card */}
+            <div className="w-full bg-[#E5C55F] p-4 sm:p-5 rounded-3xl flex items-center gap-4 text-white shadow-sm">
+              <div className="bg-white p-2.5 rounded-2xl flex items-center justify-center shrink-0 shadow-sm animate-pulse">
+                <Gift className="text-[#E5C55F]" size={24} />
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="font-bold italic text-[15px] sm:text-base leading-tight">
+                  Unlock the Discovery Test for free
+                </span>
+                <span className="text-white/95 text-[11px] sm:text-xs font-semibold leading-relaxed mt-0.5 font-body">
+                  Worth ₹2,999 · All yours when you finish this module!
+                </span>
+              </div>
+            </div>
+
+            {/* Question Header */}
+            <div className="space-y-2 mt-2 text-left">
+              <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
+                QUESTION 9 OF 11
+              </span>
+              <h1 className="text-3xl sm:text-4.5xl font-black text-gray-900 tracking-tight leading-tight">
+                How comfortable are you using AI-based tools for learning or guidance?
+              </h1>
+            </div>
+
+            {/* Options List */}
+            <div className="flex flex-col gap-3.5 mt-2">
+              {comfortOptions.map((opt) => {
+                const isSelected = selectedComfort === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleFieldChange("ai_comfort", opt.value)}
+                    className={`w-full text-left p-5 rounded-3xl border-2 transition-all flex items-center gap-4 ${
+                      isSelected
+                        ? "border-[#5500cb] bg-[#EAE4FC] text-[#5500cb]"
+                        : "border-gray-200 bg-white text-[#7E7E7E] hover:border-[#5500cb]/30"
+                    }`}
+                  >
+                    {/* Radio Indicator */}
+                    <div className="relative flex items-center justify-center shrink-0">
+                      {isSelected ? (
+                        <div className="w-5 h-5 rounded-full border-2 border-[#5500cb] flex items-center justify-center">
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#5500cb]" />
+                        </div>
+                      ) : (
+                        <div className="w-5 h-5 rounded-full border-2 border-gray-300" />
+                      )}
+                    </div>
+                    <span className={`text-[16px] font-bold ${isSelected ? "text-[#5500cb]" : "text-[#7E7E7E]"}`}>
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col items-center gap-4 w-full mt-4">
+              <button
+                onClick={handleNext}
+                disabled={!selectedComfort}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-base transition-all shadow-xl shadow-purple-600/20 h-[58px] flex items-center justify-center uppercase border-none"
+              >
+                CONTINUE
+              </button>
+              
+              <button
+                onClick={() => toggleMarkedForReview("discovery-q7")}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+              >
+                {markedKeys.includes("discovery-q7") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (activeStepName === "weekly-schedule") {
+    const selectedSchedule = answers.time_commitment || "";
+
+    const scheduleOptions = [
+      { label: "Mostly free / flexible", value: "flexible" },
+      { label: "Regular classes", value: "regular_classes" },
+      { label: "Classes + part time work", value: "classes_parttime" },
+      { label: "Full time work", value: "fulltime_work" },
+      { label: "Irregular / unpredictable", value: "irregular" }
+    ];
+
+    return (
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins overflow-x-hidden">
+        {/* Top navigation */}
+        <header className="w-full max-w-xl mx-auto px-6 py-6 md:py-8 flex items-center justify-between shrink-0">
+          <button
+            onClick={handleBack}
+            className="p-2 text-foreground hover:bg-gray-100 rounded-full transition-colors flex items-center justify-center"
+            aria-label="Go back"
+          >
+            <ChevronLeft size={24} className="text-gray-800 stroke-[2.5]" />
+          </button>
+          <button
+            onClick={async () => {
+              await saveProgress(answers);
+              navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
+            }}
+            className="px-6 py-2.5 bg-[#D6D6D6] hover:bg-gray-300 text-[#7E7E7E] font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+          >
+            PREVIEW
+          </button>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col justify-center px-6 py-4 md:py-8 max-w-xl w-full mx-auto">
+          <div className="flex flex-col gap-6 w-full">
+            
+            {/* Timeline progress indicator */}
+            <div className="w-full relative py-2 flex items-center justify-between">
+              {/* Connecting Line background */}
+              <div className="absolute top-1/2 left-[5%] right-[5%] h-[3px] bg-gray-200 -translate-y-1/2 z-0" />
+              {/* Active connecting line */}
+              <div className="absolute top-1/2 left-[5%] w-[38%] h-[3px] bg-[#5500cb] -translate-y-1/2 z-0" />
+              
+              {/* Circle 1 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Contact size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 2 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Heart size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 3 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <BookOpen size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 4 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <PencilRuler size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 5 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Target size={20} className="stroke-[1.5]" />
+              </div>
+            </div>
+
+            {/* Gold/Yellow Reward Card */}
+            <div className="w-full bg-[#E5C55F] p-4 sm:p-5 rounded-3xl flex items-center gap-4 text-white shadow-sm">
+              <div className="bg-white p-2.5 rounded-2xl flex items-center justify-center shrink-0 shadow-sm animate-pulse">
+                <Gift className="text-[#E5C55F]" size={24} />
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="font-bold italic text-[15px] sm:text-base leading-tight">
+                  Unlock the Discovery Test for free
+                </span>
+                <span className="text-white/95 text-[11px] sm:text-xs font-semibold leading-relaxed mt-0.5 font-body">
+                  Worth ₹2,999 · All yours when you finish this module!
+                </span>
+              </div>
+            </div>
+
+            {/* Question Header */}
+            <div className="space-y-2 mt-2 text-left">
+              <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
+                QUESTION 10 OF 11
+              </span>
+              <h1 className="text-3xl sm:text-4.5xl font-black text-gray-900 tracking-tight leading-tight">
+                Which best describes your current weekly schedule?
+              </h1>
+            </div>
+
+            {/* Options List */}
+            <div className="flex flex-col gap-3.5 mt-2">
+              {scheduleOptions.map((opt) => {
+                const isSelected = selectedSchedule === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleFieldChange("time_commitment", opt.value)}
+                    className={`w-full text-left p-5 rounded-3xl border-2 transition-all flex items-center gap-4 ${
+                      isSelected
+                        ? "border-[#5500cb] bg-[#EAE4FC] text-[#5500cb]"
+                        : "border-gray-200 bg-white text-[#7E7E7E] hover:border-[#5500cb]/30"
+                    }`}
+                  >
+                    {/* Radio Indicator */}
+                    <div className="relative flex items-center justify-center shrink-0">
+                      {isSelected ? (
+                        <div className="w-5 h-5 rounded-full border-2 border-[#5500cb] flex items-center justify-center">
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#5500cb]" />
+                        </div>
+                      ) : (
+                        <div className="w-5 h-5 rounded-full border-2 border-gray-300" />
+                      )}
+                    </div>
+                    <span className={`text-[16px] font-bold ${isSelected ? "text-[#5500cb]" : "text-[#7E7E7E]"}`}>
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col items-center gap-4 w-full mt-4">
+              <button
+                onClick={handleNext}
+                disabled={!selectedSchedule}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-base transition-all shadow-xl shadow-purple-600/20 h-[58px] flex items-center justify-center uppercase border-none"
+              >
+                CONTINUE
+              </button>
+              
+              <button
+                onClick={() => toggleMarkedForReview("discovery-q8")}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+              >
+                {markedKeys.includes("discovery-q8") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (activeStepName === "weekly-hours") {
+    const selectedHours = answers.weekly_hours || "";
+
+    const hoursOptions = [
+      { label: "Less than 3 hours", value: "less_3" },
+      { label: "3 - 6 hours", value: "3_6" },
+      { label: "7 - 10 hours", value: "6_10" },
+      { label: "11+ hours", value: "10_plus" }
+    ];
+
+    return (
+      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins overflow-x-hidden">
+        {/* Top navigation */}
+        <header className="w-full max-w-xl mx-auto px-6 py-6 md:py-8 flex items-center justify-between shrink-0">
+          <button
+            onClick={handleBack}
+            className="p-2 text-foreground hover:bg-gray-100 rounded-full transition-colors flex items-center justify-center"
+            aria-label="Go back"
+          >
+            <ChevronLeft size={24} className="text-gray-800 stroke-[2.5]" />
+          </button>
+          <button
+            onClick={async () => {
+              await saveProgress(answers);
+              navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", stepName: activeStepName } });
+            }}
+            className="px-6 py-2.5 bg-[#D6D6D6] hover:bg-gray-300 text-[#7E7E7E] font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+          >
+            PREVIEW
+          </button>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col justify-center px-6 py-4 md:py-8 max-w-xl w-full mx-auto">
+          <div className="flex flex-col gap-6 w-full">
+            
+            {/* Timeline progress indicator */}
+            <div className="w-full relative py-2 flex items-center justify-between">
+              {/* Connecting Line background */}
+              <div className="absolute top-1/2 left-[5%] right-[5%] h-[3px] bg-gray-200 -translate-y-1/2 z-0" />
+              {/* Active connecting line */}
+              <div className="absolute top-1/2 left-[5%] w-[38%] h-[3px] bg-[#5500cb] -translate-y-1/2 z-0" />
+              
+              {/* Circle 1 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Contact size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 2 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-[#5500cb] text-white flex items-center justify-center shadow-md select-none shrink-0">
+                <Heart size={20} className="stroke-[2.5]" />
+              </div>
+
+              {/* Circle 3 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <BookOpen size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 4 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <PencilRuler size={20} className="stroke-[1.5]" />
+              </div>
+
+              {/* Circle 5 */}
+              <div className="z-10 w-11 h-11 rounded-full bg-white border-2 border-gray-300 text-gray-400 flex items-center justify-center select-none shrink-0">
+                <Target size={20} className="stroke-[1.5]" />
+              </div>
+            </div>
+
+            {/* Gold/Yellow Reward Card */}
+            <div className="w-full bg-[#E5C55F] p-4 sm:p-5 rounded-3xl flex items-center gap-4 text-white shadow-sm">
+              <div className="bg-white p-2.5 rounded-2xl flex items-center justify-center shrink-0 shadow-sm animate-pulse">
+                <Gift className="text-[#E5C55F]" size={24} />
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="font-bold italic text-[15px] sm:text-base leading-tight">
+                  Unlock the Discovery Test for free
+                </span>
+                <span className="text-white/95 text-[11px] sm:text-xs font-semibold leading-relaxed mt-0.5 font-body">
+                  Worth ₹2,999 · All yours when you finish this module!
+                </span>
+              </div>
+            </div>
+
+            {/* Question Header */}
+            <div className="space-y-2 mt-2 text-left">
+              <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
+                QUESTION 11 OF 11
+              </span>
+              <h1 className="text-3xl sm:text-4.5xl font-black text-gray-900 tracking-tight leading-tight">
+                How much time can you realistically dedicate per week right now?
+              </h1>
+            </div>
+
+            {/* Options List */}
+            <div className="flex flex-col gap-3.5 mt-2">
+              {hoursOptions.map((opt) => {
+                const isSelected = selectedHours === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleFieldChange("weekly_hours", opt.value)}
+                    className={`w-full text-left p-5 rounded-3xl border-2 transition-all flex items-center gap-4 ${
+                      isSelected
+                        ? "border-[#5500cb] bg-[#EAE4FC] text-[#5500cb]"
+                        : "border-gray-200 bg-white text-[#7E7E7E] hover:border-[#5500cb]/30"
+                    }`}
+                  >
+                    {/* Radio Indicator */}
+                    <div className="relative flex items-center justify-center shrink-0">
+                      {isSelected ? (
+                        <div className="w-5 h-5 rounded-full border-2 border-[#5500cb] flex items-center justify-center">
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#5500cb]" />
+                        </div>
+                      ) : (
+                        <div className="w-5 h-5 rounded-full border-2 border-gray-300" />
+                      )}
+                    </div>
+                    <span className={`text-[16px] font-bold ${isSelected ? "text-[#5500cb]" : "text-[#7E7E7E]"}`}>
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col items-center gap-4 w-full mt-4">
+              <button
+                onClick={handleNext}
+                disabled={!selectedHours}
+                className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-base transition-all shadow-xl shadow-purple-600/20 h-[58px] flex items-center justify-center uppercase border-none"
+              >
+                CONTINUE
+              </button>
+              
+              <button
+                onClick={() => toggleMarkedForReview("discovery-q9")}
+                className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline py-2"
+              >
+                {markedKeys.includes("discovery-q9") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+              </button>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (activeStepName === "congrats") {
+    return (
+      <div className="min-h-screen w-full bg-[#F3EDF3] text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-x-hidden">
+        {/* Top navigation */}
+        <header className="w-full max-w-xl mx-auto flex items-center justify-start py-2 shrink-0">
+          <button
+            onClick={handleBack}
+            className="p-2 text-foreground hover:bg-black/5 rounded-full transition-colors flex items-center justify-center"
+            aria-label="Go back"
+          >
+            <ChevronLeft size={24} className="text-gray-800 stroke-[2.5]" />
+          </button>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col items-center justify-center max-w-xl w-full mx-auto gap-6 my-auto text-center">
+          <div className="space-y-3">
+            <h1 className="text-3xl sm:text-4.5xl font-black text-gray-900 tracking-tight leading-tight">
+              Well done!
+            </h1>
+            <p className="text-sm sm:text-base text-gray-700 font-semibold leading-relaxed max-w-md mx-auto font-body">
+              You've calibrated your compass & your route's starting to find direction. Here’s a badge for you!
+            </p>
+          </div>
+
+          <div className="w-full flex justify-center py-4">
+            <img
+              src="/images/rebrand/demographics_congrats.png"
+              alt="Congratulations badge and clapping hands"
+              className="w-full max-w-[280px] sm:max-w-[360px] aspect-square object-contain select-none"
+              draggable={false}
+            />
+          </div>
+
+          <div className="w-full mt-4">
+            <button
+              onClick={handleFinish}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-base transition-all shadow-xl shadow-purple-600/20 h-[58px] flex items-center justify-center uppercase border-none"
+            >
+              MOVE ONTO SECTION 02
+            </button>
+          </div>
+        </main>
       </div>
     );
   }
