@@ -10480,6 +10480,20 @@ export type Database = {
         Returns: Json
       }
       upsert_user_activity: {
+        Args: { _context?: Json; _module?: string; _route: string }
+        Returns: {
+          last_context: Json
+          last_module: string | null
+          last_route: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "user_activity_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
         Args: { _context: Json; _module: string; _route: string }
         Returns: undefined
       }
