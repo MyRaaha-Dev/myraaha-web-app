@@ -11,6 +11,8 @@ import OnboardingRewardBanner from "@/components/onboarding/OnboardingRewardBann
 import { throttleLoginAttempt, recordLoginFailure } from "@/lib/security/authGuard";
 import { emailSchema, passwordSchema } from "@/lib/security/schemas";
 import { safeRedirect } from "@/lib/security/redirectGuard";
+import loginIllustration from "@/assets/auth-login-illustration.png";
+import signupIllustration from "@/assets/auth-signup-illustration.png";
 
 const onboardingRoutes: Record<string, string> = {
   welcome: "/onboarding",
