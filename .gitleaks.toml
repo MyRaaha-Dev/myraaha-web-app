@@ -1,0 +1,6 @@
+[allowlist]
+description = "Global allow list to ignore template files and false positives"
+paths = [
+    '''^\.env\.example$''',
+    '''^\.gitleaks\.toml$'''
+]
