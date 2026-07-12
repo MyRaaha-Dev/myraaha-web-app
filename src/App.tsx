@@ -177,6 +177,7 @@ const AppContent = () => {
           {/* Legacy OTP deep links are archived and safely returned to auth. */}
           <Route path="/verify-otp" element={<Navigate to="/auth" replace />} />
           <Route path="/onboarding" element={<ProtectedRoute><Welcome /></ProtectedRoute>} />
+          <Route path="/onboarding/demographics-intro" element={<ProtectedRoute><DemographicsIntro /></ProtectedRoute>} />
           <Route path="/onboarding/user-type" element={<ProtectedRoute><UserTypeSelection /></ProtectedRoute>} />
           <Route path="/onboarding/journey" element={<Navigate to="/onboarding/demographics" replace />} />
           <Route path="/onboarding/demographics" element={<ProtectedRoute><JourneyDiscovery /></ProtectedRoute>} />
