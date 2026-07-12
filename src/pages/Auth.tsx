@@ -11,8 +11,6 @@ import OnboardingRewardBanner from "@/components/onboarding/OnboardingRewardBann
 import { throttleLoginAttempt, recordLoginFailure } from "@/lib/security/authGuard";
 import { emailSchema, passwordSchema } from "@/lib/security/schemas";
 import { safeRedirect } from "@/lib/security/redirectGuard";
-import loginIllustration from "@/assets/auth-login-illustration.png";
-import signupIllustration from "@/assets/auth-signup-illustration.png";
 
 const onboardingRoutes: Record<string, string> = {
   welcome: "/onboarding",
@@ -401,38 +399,6 @@ const Auth = () => {
           )}
         </AnimatePresence>
 
-        <div className="relative mb-2">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={isLogin ? "login" : "signup"}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.3 }}
-              className="relative"
-            >
-              <div className="flex items-center">
-                <h1 className="onboarding-welcome-headline text-primary flex-1 z-10 !text-left">
-                  {isLogin ? (
-                    <>Hey, Login Now</>
-                  ) : (
-                    <>Begin your journey!</>
-                  )}
-                </h1>
-                <div className="w-[28%] sm:w-[25%] ml-2">
-                  <img
-                    src={isLogin ? loginIllustration : signupIllustration}
-                    alt=""
-                    className="w-full h-auto object-contain"
-                    width={768}
-                    height={896}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -453,14 +419,14 @@ const Auth = () => {
             <img
               src="/myraaha-logo.png"
               alt="MyRaaha Logo"
-              className="h-28 w-auto object-contain mb-1"
+              className="h-16 w-auto object-contain mb-1"
             />
-            <h1 className="text-3xl font-black text-[#5500cb] tracking-tight">
+            <span className="block text-xl font-black text-[#5500cb] tracking-tight">
               MyRaaha
-            </h1>
-            <p className="text-[13px] font-bold text-gray-800 tracking-wide mt-1">
-              Your Dream, <span className="italic">Reimagined</span>
-            </p>
+            </span>
+            <span className="block text-[10px] font-bold text-gray-800 tracking-wide mt-1">
+              Your Dream, <span style={{ fontStyle: "italic" }}>Reimagined</span>
+            </span>
           </div>
 
           {/* Form */}
