@@ -1474,7 +1474,7 @@ const EducationalStatus = () => {
                                 type="button"
                                 onClick={() => {
                                   const updated = [...skills];
-                                  updated[idx].confidence = opt.value;
+                                  updated[idx].confidence = opt.value as "" | "beginner" | "intermediate" | "advanced";
                                   setSkills(updated);
                                   setOpenSkillIndex(null);
                                 }}
