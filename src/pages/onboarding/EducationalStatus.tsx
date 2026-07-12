@@ -1462,11 +1462,11 @@ const EducationalStatus = () => {
 
                       {isDropdownOpen && (
                         <div className="absolute z-50 w-full mt-2 p-3 bg-white border-2 border-gray-100 rounded-xl space-y-1 shadow-lg">
-                          {[
+                          {([
                             { value: "beginner", label: "Beginner" },
                             { value: "intermediate", label: "Intermediate" },
                             { value: "advanced", label: "Advanced" }
-                          ].map((opt) => {
+                          ] as const).map((opt) => {
                             const isSelected = (s.confidence || "intermediate") === opt.value;
                             return (
                               <button

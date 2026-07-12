@@ -364,7 +364,7 @@ const Auth = () => {
   };
 
 
-  if (user) return null;
+  if (user && !handlingEmailConfirmation) return null;
 
 
 

@@ -79,7 +79,7 @@ export default function QuestionsPreview() {
         if (certRes.data) setCerts(certRes.data);
         if (expRes.data) setExps(expRes.data);
 
-        const dbStatus = profileRes?.data?.onboarding_status;
+        const dbStatus = profileRes?.data?.onboarding_status as string | undefined;
         setExpandedSections({
           1: dbStatus !== "educational_status" && dbStatus !== "consent",
           2: dbStatus === "educational_status",
