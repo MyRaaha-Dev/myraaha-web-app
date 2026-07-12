@@ -33,6 +33,38 @@ const PUBLIC_SITE_URL =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PUBLIC_SITE_URL ||
   "https://myraaha.lovable.app";
 
+const EMAIL_VERIFIED_EVENT_KEY = "myraaha_email_verified_event";
+const AUTH_EVENTS_CHANNEL = "myraaha_auth_events";
+
+const getStoredPendingEmail = () => {
+  try { return localStorage.getItem("myraaha_pending_email"); } catch { return null; }
+};
+
+const getAuthEmailRedirect = (targetEmail: string) => {
+  const origin = window.location.origin.includes("id-preview--") ? PUBLIC_SITE_URL : window.location.origin;
+  return `${origin}/auth?email=${encodeURIComponent(targetEmail)}`;
+};
+
+const getVerificationRedirectInfo = () => {
+  const search = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const type = hash.get("type") || search.get("type");
+  const verified = search.get("verified") === "1";
+  const isVerification = verified || type === "signup" || type === "email";
+  const email = search.get("email") || getStoredPendingEmail() || "";
+  return { isVerification, email };
+};
+
+const announceEmailVerified = (email?: string | null) => {
+  const payload = { type: "email_verified", email: email || getStoredPendingEmail() || "", verifiedAt: Date.now() };
+  try { localStorage.setItem(EMAIL_VERIFIED_EVENT_KEY, JSON.stringify(payload)); } catch { /* noop */ }
+  try {
+    const channel = new BroadcastChannel(AUTH_EVENTS_CHANNEL);
+    channel.postMessage(payload);
+    channel.close();
+  } catch { /* noop */ }
+};
+
 // Classify Supabase auth errors so we can show precise UX.
 // Returns { kind, message, retryAfter (seconds) }.
 function parseAuthError(error: { message?: string; status?: number } | null | undefined): { kind: 'rate_limited' | 'failed'; message: string; retryAfter: number } {
@@ -90,37 +122,58 @@ const Auth = () => {
   const [retryAt, setRetryAt] = useState<number | null>(null);
   const [retrySecs, setRetrySecs] = useState<number>(0);
   const [resending, setResending] = useState(false);
+  const [handlingEmailConfirmation, setHandlingEmailConfirmation] = useState(() => getVerificationRedirectInfo().isVerification);
   const { signIn, user, profile } = useAuth();
   const navigate = useNavigate();
 
   // Detect email verification + pre-fill email (from ?email= query, hash, or saved pending email)
   useEffect(() => {
-    const hash = window.location.hash;
     const params = new URLSearchParams(window.location.search);
+    const verificationInfo = getVerificationRedirectInfo();
     const verifiedParam = params.get("verified");
     const emailParam = params.get("email");
 
-    if (hash && (hash.includes("type=signup") || hash.includes("type=email"))) {
+    if (verificationInfo.isVerification || verifiedParam === "1") {
       setEmailVerified(true);
       setIsLogin(true);
-    }
-    if (verifiedParam === "1") {
-      setEmailVerified(true);
-      setIsLogin(true);
+      setHandlingEmailConfirmation(true);
     }
 
-    const pending = (() => {
-      try { return localStorage.getItem("myraaha_pending_email"); } catch { return null; }
-    })();
-    const prefill = emailParam || pending;
+    const pending = getStoredPendingEmail();
+    const prefill = verificationInfo.email || emailParam || pending;
     if (prefill) setEmail(prefill);
 
-    if (hash || verifiedParam || emailParam) {
-      window.history.replaceState(null, "", window.location.pathname);
+    if (verificationInfo.isVerification) {
+      announceEmailVerified(prefill);
+      window.setTimeout(() => {
+        const cleanUrl = `/auth?mode=signin${prefill ? `&email=${encodeURIComponent(prefill)}` : ""}&verified=1`;
+        window.history.replaceState(null, "", cleanUrl);
+      }, 900);
+    } else if (verifiedParam || emailParam) {
+      window.history.replaceState(null, "", `/auth?mode=signin${prefill ? `&email=${encodeURIComponent(prefill)}` : ""}`);
     }
   }, []);
 
   useEffect(() => {
+    if (!handlingEmailConfirmation) return;
+    const id = window.setTimeout(async () => {
+      const currentEmail = email || getStoredPendingEmail();
+      announceEmailVerified(currentEmail);
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) {
+          await supabase.auth.signOut({ scope: "local" } as any);
+        }
+      } catch { /* best effort: keep the login screen visible */ }
+      setIsLogin(true);
+      setEmailVerified(true);
+      setHandlingEmailConfirmation(false);
+    }, 1200);
+    return () => window.clearTimeout(id);
+  }, [handlingEmailConfirmation, email]);
+
+  useEffect(() => {
+    if (handlingEmailConfirmation) return;
     if (user && profile) {
       if (profile.onboarding_status === "complete") {
         let last: string | null = null;
@@ -134,7 +187,7 @@ const Auth = () => {
         navigate(getOnboardingRoute(profile.onboarding_status), { replace: true });
       }
     }
-  }, [user, profile, navigate]);
+  }, [user, profile, navigate, handlingEmailConfirmation]);
 
   // Tick down rate-limit countdown
   useEffect(() => {
@@ -213,7 +266,7 @@ const Auth = () => {
       // (origin-based, no query params) so it always matches the project's
       // redirect allow-list and the built-in SMTP accepts the send.
       try { localStorage.setItem("myraaha_pending_email", email); } catch (e) { void e; }
-      const verifyRedirect = `${window.location.origin}/auth`;
+      const verifyRedirect = getAuthEmailRedirect(email);
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -268,7 +321,7 @@ const Auth = () => {
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: target,
-      options: { emailRedirectTo: `${window.location.origin}/auth` },
+      options: { emailRedirectTo: getAuthEmailRedirect(target) },
     });
     if (error) {
       const parsed = parseAuthError(error);
