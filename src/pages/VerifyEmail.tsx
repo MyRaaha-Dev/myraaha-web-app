@@ -79,11 +79,16 @@ const VerifyEmail = () => {
     };
   }, [email]);
 
-  // Poll this tab as a fallback if the link was opened here instead of another tab.
+  // Poll this tab as a fallback. This covers preview → published redirects too,
+  // where browser cross-origin rules block tab-to-tab events.
   useEffect(() => {
     const id = setInterval(async () => {
       const { data } = await supabase.auth.getSession();
       if (data.session) goToVerifiedLogin();
+      if (email) {
+        const { data: verified } = await supabase.rpc("is_email_verified", { _email: email });
+        if (verified) goToVerifiedLogin();
+      }
     }, 1200);
     return () => clearInterval(id);
   }, [email]);

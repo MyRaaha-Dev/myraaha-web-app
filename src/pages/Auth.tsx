@@ -262,9 +262,8 @@ const Auth = () => {
         return;
       }
 
-      // Use Lovable's built-in email verification. Keep emailRedirectTo simple
-      // (origin-based, no query params) so it always matches the project's
-      // redirect allow-list and the built-in SMTP accepts the send.
+      // Use Lovable's built-in email verification. Preview signups redirect to
+      // the published app so users never hit the project-access gate.
       try { localStorage.setItem("myraaha_pending_email", email); } catch (e) { void e; }
       const verifyRedirect = getAuthEmailRedirect(email);
       const { error } = await supabase.auth.signUp({
