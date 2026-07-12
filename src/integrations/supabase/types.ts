@@ -10447,7 +10447,23 @@ export type Database = {
         Args: { _type: string; _user_id: string }
         Returns: boolean
       }
+      is_community_member: {
+        Args: { _community_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_email_verified: { Args: { _email: string }; Returns: boolean }
+      is_peer_circle_member: {
+        Args: { _circle_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_peer_project_participant: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_pod_member: {
+        Args: { _pod_id: string; _user_id: string }
+        Returns: boolean
+      }
       log_activity_event: {
         Args: { _event: string; _payload?: Json; _route?: string }
         Returns: string
@@ -10480,20 +10496,6 @@ export type Database = {
         Returns: Json
       }
       upsert_user_activity: {
-        Args: { _context?: Json; _module?: string; _route: string }
-        Returns: {
-          last_context: Json
-          last_module: string | null
-          last_route: string | null
-          updated_at: string
-          user_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "user_activity_state"
-          isOneToOne: true
-          isSetofReturn: false
-        }
         Args: { _context: Json; _module: string; _route: string }
         Returns: undefined
       }
