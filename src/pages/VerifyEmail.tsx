@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 
+const EMAIL_VERIFIED_EVENT_KEY = "myraaha_email_verified_event";
+const AUTH_EVENTS_CHANNEL = "myraaha_auth_events";
+
 const VerifyEmail = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -15,26 +18,61 @@ const VerifyEmail = () => {
   const [resendTimer, setResendTimer] = useState(30);
   const [resending, setResending] = useState(false);
 
+  const goToVerifiedLogin = () => {
+    if (email) {
+      try { localStorage.setItem("myraaha_pending_email", email); } catch { /* noop */ }
+    }
+    navigate(`/auth?mode=signin${email ? `&email=${encodeURIComponent(email)}` : ""}&verified=1`, { replace: true });
+  };
+
   useEffect(() => {
     if (!email) navigate("/auth", { replace: true });
   }, [email, navigate]);
 
-  // Once the real Supabase session is established (user clicked the email link
-  // and landed back on the app), forward to the next onboarding step.
+  // Once the real auth session is established in this tab, move to login.
   useEffect(() => {
     if (user) {
-      navigate("/register-phone", { replace: true });
+      goToVerifiedLogin();
     }
-  }, [user, navigate]);
+  }, [user]);
 
-  // Also poll in case the auth state change fires in another tab.
+  // The confirmation link opens a second tab. That tab broadcasts this event,
+  // so the original waiting tab can update immediately instead of staying stuck.
+  useEffect(() => {
+    const onVerified = (incomingEmail?: string) => {
+      if (!email || !incomingEmail || incomingEmail.toLowerCase() === email.toLowerCase()) {
+        goToVerifiedLogin();
+      }
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== EMAIL_VERIFIED_EVENT_KEY || !event.newValue) return;
+      try { onVerified(JSON.parse(event.newValue)?.email); } catch { onVerified(); }
+    };
+
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(AUTH_EVENTS_CHANNEL);
+      channel.onmessage = (event) => {
+        if (event.data?.type === "email_verified") onVerified(event.data.email);
+      };
+    } catch { /* BroadcastChannel may be unavailable in some webviews */ }
+
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      channel?.close();
+    };
+  }, [email]);
+
+  // Poll this tab as a fallback if the link was opened here instead of another tab.
   useEffect(() => {
     const id = setInterval(async () => {
       const { data } = await supabase.auth.getSession();
-      if (data.session) navigate("/register-phone", { replace: true });
-    }, 4000);
+      if (data.session) goToVerifiedLogin();
+    }, 1200);
     return () => clearInterval(id);
-  }, [navigate]);
+  }, [email]);
 
   useEffect(() => {
     if (resendTimer > 0) {
