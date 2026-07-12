@@ -8,12 +8,26 @@ import { supabase } from "@/integrations/supabase/client";
 
 const EMAIL_VERIFIED_EVENT_KEY = "myraaha_email_verified_event";
 const AUTH_EVENTS_CHANNEL = "myraaha_auth_events";
+const PUBLIC_SITE_URL =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PUBLIC_SITE_URL ||
+  "https://myraaha.lovable.app";
+
+const getStoredPendingEmail = () => {
+  try { return localStorage.getItem("myraaha_pending_email"); } catch { return null; }
+};
+
+const getAuthEmailRedirect = (targetEmail: string) => {
+  const origin = window.location.origin.includes("id-preview--") ? PUBLIC_SITE_URL : window.location.origin;
+  return `${origin}/auth?email=${encodeURIComponent(targetEmail)}`;
+};
 
 const VerifyEmail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { email } = (location.state as { email?: string }) || {};
+  const stateEmail = ((location.state as { email?: string }) || {}).email;
+  const queryEmail = new URLSearchParams(location.search).get("email") || undefined;
+  const email = stateEmail || queryEmail || getStoredPendingEmail() || "";
 
   const [resendTimer, setResendTimer] = useState(30);
   const [resending, setResending] = useState(false);
@@ -88,7 +102,7 @@ const VerifyEmail = () => {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: `${window.location.origin}/auth` },
+        options: { emailRedirectTo: getAuthEmailRedirect(email) },
       });
       if (error) {
         toast.error(error.message || "Could not resend the verification email");
