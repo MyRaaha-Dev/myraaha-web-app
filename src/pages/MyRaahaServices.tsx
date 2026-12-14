@@ -41,7 +41,7 @@ const MyRaahaServices = () => {
         }
         subtitle={
           <>
-            MyRaaha is a tech-first, emotionally intelligent navigation system that delivers scalable <br />
+            myRaaha is a tech-first, emotionally intelligent navigation system that delivers scalable <br />
             career decision and entrepreneurship guidance through data driven insights at every stage
           </>
         }

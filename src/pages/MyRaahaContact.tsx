@@ -67,11 +67,11 @@ const MyRaahaContact = () => {
 
   const faqs = [
     {
-      question: "What is <span>MyRaaha?</span>",
-      answer: "MyRaaha is an empathetic navigation system designed to scale career and entrepreneurship guidance through data-driven insights."
+      question: "What is <span>myRaaha?</span>",
+      answer: "myRaaha is an empathetic navigation system designed to scale career and entrepreneurship guidance through data-driven insights."
     },
     {
-      question: "Who can benefit from <span>MyRaaha?</span>",
+      question: "Who can benefit from <span>myRaaha?</span>",
       answer: "Students, early professionals, and aspiring founders seeking structural clarity and localized guidance across Bharat."
     },
     {
@@ -272,7 +272,7 @@ const MyRaahaContact = () => {
                     <a href="https://www.linkedin.com/company/myraaha/about" target="_blank" rel="noopener noreferrer" className="social-icon-btn"><Linkedin /></a>
                     <a href="https://www.instagram.com/myraaha" target="_blank" rel="noopener noreferrer" className="social-item social-icon-btn"><Instagram /></a>
                     <a href="https://x.com/myraahaorg" target="_blank" rel="noopener noreferrer" className="social-item social-icon-btn"><Twitter /></a>
-                    <a href="https://www.facebook.com/people/MyRaaha-Foundation/61589707157375/" target="_blank" rel="noopener noreferrer" className="social-item social-icon-btn"><Facebook /></a>
+                    <a href="https://www.facebook.com/people/myRaaha-Foundation/61589707157375/" target="_blank" rel="noopener noreferrer" className="social-item social-icon-btn"><Facebook /></a>
                     <a href="mailto:contact@myraaha.org" className="social-item social-icon-btn" aria-label="Mail"><Mail /></a>
                   </div>
                 </div>

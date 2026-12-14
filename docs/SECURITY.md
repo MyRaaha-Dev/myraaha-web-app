@@ -1,7 +1,7 @@
-# MyRaaha — Security Posture
+# myRaaha — Security Posture
 
 This document records the additive enterprise-grade security layer added to
-MyRaaha. **No feature, page, route, UI, UX, workflow, edge-function business
+myRaaha. **No feature, page, route, UI, UX, workflow, edge-function business
 logic, or database schema was changed.** Everything listed here is additive
 hardening that runs transparently.
 

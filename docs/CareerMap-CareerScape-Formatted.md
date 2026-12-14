@@ -4,7 +4,7 @@
 
 *Google Maps for Careers --- India\'s Career Universe, Mapped*
 
-MyRaaha Platform --- CareerMap Feature Specification
+myRaaha Platform --- CareerMap Feature Specification
 
 17,285 Career Roles • 17 Sectors • 229-Dimensional KSAO Vector
 
@@ -73,7 +73,7 @@ the master translation table:
 The Complete Vision in Plain Language
 
 **Here is what has been built, explained to someone who has never heard
-of MyRaaha.**
+of myRaaha.**
 
 Imagine you\'re standing in a new city at night. You have a destination
 --- a restaurant, a friend\'s house, a hospital --- but no map, no
@@ -206,7 +206,7 @@ clear a gate, when you hit a gap you can\'t close alone, when you\'re
 about to commit to a path --- CareerMap suggests a mentor who has walked
 that exact path before. The matching is not random. It uses your KSAO
 profile, your career stage, your location, and your specific gaps to
-find the right person. MyRaaha\'s vision of mentorship is not
+find the right person. myRaaha\'s vision of mentorship is not
 transactional. It is meaningful, matched, and timed precisely to when it
 matters most.
 
@@ -309,7 +309,7 @@ anything that exists.
 Part 10: How Every App Module Connects Into CareerMap
 
 CareerMap is not a standalone page. It is the connective tissue of the
-entire MyRaaha app --- every module is a neighborhood on the map, and
+entire myRaaha app --- every module is a neighborhood on the map, and
 CareerMap is the map you use to navigate between them.
 
 CareerScape --- The Name, The Visual Identity & The Feature Matrix
@@ -1254,7 +1254,7 @@ Tab 14: Reality Checks --- Reviews Equivalent:
   \"Verified visit\" badge            \"Verified Professional\" badge
                                       (LinkedIn integration)
 
-  Google Local Guide level shown      MyRaaha Pioneer level shown
+  Google Local Guide level shown      myRaaha Pioneer level shown
                                       (gamification)
   ----------------------------------- -----------------------------------
 
@@ -1602,7 +1602,7 @@ CareerMap: Share Journey, Career, Path
     journey timeline; Mentor can add comments and suggestions
 
 -   Share a Specific Career: Generates shareable link with career name,
-    match score, salary range, summary, and \'Explore on MyRaaha\' CTA
+    match score, salary range, summary, and \'Explore on myRaaha\' CTA
 
 -   Share Your Path: Shows full path visualization, all milestones,
     timeline and costs; recipient can comment on each milestone and
@@ -1894,7 +1894,7 @@ Career Accessibility Indicators for each role:
 -   Companies with Strong D&I Programs: Listed count
 
 Voice Navigation for Career Exploration: Hands-free exploration with
-voice commands (\'Hey MyRaaha, explore Product Manager\' → reads summary
+voice commands (\'Hey myRaaha, explore Product Manager\' → reads summary
 aloud; \'Plan my path\' → reads full path details).
 
 Screen Reader Optimization: All elements fully labeled with ARIA

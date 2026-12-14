@@ -35,7 +35,7 @@ const Intern = () => {
           <div className="role-split-container reversed">
             <div className="role-split-text">
               <span className="role-section-badge">The Experience</span>
-              <h2 className="role-section-title">Why Intern with <span>MyRaaha?</span></h2>
+              <h2 className="role-section-title">Why Intern with <span>myRaaha?</span></h2>
               <p className="role-section-subtitle">
                 Our internship program is designed to be a definitive career launchpad. 
                 You'll be treated as a full team member with the autonomy to make a mark. 

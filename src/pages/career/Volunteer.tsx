@@ -37,7 +37,7 @@ const Volunteer = () => {
               <span className="role-section-badge">The Mission</span>
               <h2 className="role-section-title">Making a <span>Difference</span></h2>
               <p className="role-section-subtitle">
-                Volunteering at MyRaaha is about radical empathy. You'll contribute to 
+                Volunteering at myRaaha is about radical empathy. You'll contribute to 
                 initiatives that provide direct clarity to those who need it most, 
                 bridging the gap between potential and opportunity in rural India.
               </p>

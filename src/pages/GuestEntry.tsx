@@ -23,8 +23,6 @@ const GuestEntry = () => {
 
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col">
-      <OnboardingProgressBar progress={5} />
-      <OnboardingRewardBanner currentProgress={5} />
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-4 pb-6 max-w-md mx-auto w-full overflow-y-auto">
         <div className="relative mb-4 w-full">
@@ -48,6 +46,8 @@ const GuestEntry = () => {
             </div>
           </motion.div>
         </div>
+
+        <OnboardingRewardBanner currentProgress={5} />
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -74,6 +74,8 @@ const GuestEntry = () => {
             onKeyDown={(e) => e.key === "Enter" && handleEnter()}
           />
         </motion.div>
+
+
 
         <motion.div
           initial={{ opacity: 0 }}

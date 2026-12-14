@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Send, User, Check, AlertCircle, Loader2 } from 'lucide-react';
+import { Send, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import './MyRaahaNewsletter.css';
 
@@ -47,14 +47,9 @@ const MyRaahaNewsletter = () => {
           <div className="n-v3-image-wrapper">
             <img src="/newsletter_insights.png" alt="Weekly Insights" />
             <div className="n-v3-overlay"></div>
-            <div className="n-v3-floating-circles">
-              <div className="n-v3-circle n-v3-circle-1"><User size={16} /></div>
-              <div className="n-v3-circle n-v3-circle-2"><User size={14} /></div>
-              <div className="n-v3-circle n-v3-circle-3"><User size={12} /></div>
-            </div>
           </div>
           <div className="n-v3-social-proof">
-            <p>Join the MyRaaha community of career navigators</p>
+            <p>Join the myRaaha community of career navigators</p>
           </div>
         </div>
 

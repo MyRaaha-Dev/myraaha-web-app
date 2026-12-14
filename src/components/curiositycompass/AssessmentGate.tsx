@@ -24,7 +24,7 @@ const AssessmentGate = ({ onGoToAssessment }: AssessmentGateProps) => {
           <h3 className="font-display text-lg text-foreground">Complete All Three Assessments to Unlock</h3>
         </div>
         <p className="font-body text-sm text-muted-foreground">
-          Explore, Quests, Domains, Insights, and Behavior tabs are locked until you complete all three assessments. Together they calibrate your entire MyRaaha experience.
+          Explore, Quests, Domains, Insights, and Behavior tabs are locked until you complete all three assessments. Together they calibrate your entire myRaaha experience.
         </p>
         <div className="space-y-3">
           <div className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card">

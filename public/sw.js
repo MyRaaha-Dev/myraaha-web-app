@@ -1,4 +1,4 @@
-// MyRaaha service worker — kept lean to avoid serving stale app shells across
+// myRaaha service worker — kept lean to avoid serving stale app shells across
 // preview ⇄ published domains. Bumping VERSION on every deploy invalidates
 // old caches; navigations are strictly network-first and the HTML response is
 // NEVER cached so the user always gets the latest bundle the moment the

@@ -24,7 +24,7 @@ const CoreTeam = () => {
             Join the <span>Core Team</span>
           </>
         }
-        subtitle="Drive the long-term vision of MyRaaha. We're looking for dedicated builders ready to architect the future of human potential and social impact."
+        subtitle="Drive the long-term vision of myRaaha. We're looking for dedicated builders ready to architect the future of human potential and social impact."
         features={[]}
       />
 
@@ -128,7 +128,7 @@ const CoreTeam = () => {
               <p>Yes, many of our core team roles are remote-friendly, though we do have hubs in major cities for collaborative sessions.</p>
             </div>
             <div className="faq-card">
-              <h3>How is MyRaaha <span>structured?</span></h3>
+              <h3>How is myRaaha <span>structured?</span></h3>
               <p>We are non-profit by intent and revenue-first by design. This means we focus deeply on social impact and equity, while maintaining a product-driven, self-sustaining operational framework.</p>
             </div>
             <div className="faq-card">

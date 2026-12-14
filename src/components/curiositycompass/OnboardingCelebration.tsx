@@ -65,7 +65,7 @@ const OnboardingCelebration = ({ onDismiss }: OnboardingCelebrationProps) => {
             </div>
             <h2 className="font-display text-2xl text-foreground">Onboarding Complete!</h2>
             <p className="font-body text-sm text-muted-foreground leading-relaxed">
-              You've unlocked <strong>both assessments for free</strong> — worth ₹5,000–10,000 combined! These will deeply calibrate your entire MyRaaha experience.
+              You've unlocked <strong>both assessments for free</strong> — worth ₹5,000–10,000 combined! These will deeply calibrate your entire myRaaha experience.
             </p>
             <div className="flex items-center justify-center gap-6 py-3">
               <div className="flex flex-col items-center gap-1">

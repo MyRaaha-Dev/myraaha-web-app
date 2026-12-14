@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
       : "Best free Indian career learning resources for students";
     const liveResources = await firecrawlSearch(resourceQuery, 6);
 
-    const system = `You are MyRaaha's Career Blueprint architect. Build a single-page, action-led blueprint for an Indian learner aged 13+.
+    const system = `You are myRaaha's Career Blueprint architect. Build a single-page, action-led blueprint for an Indian learner aged 13+.
 Tone: warm, Gen Z, jargon-free. Currency in INR. Keep each milestone concrete.
 Return STRICT JSON only — no prose, no markdown fences.`;
 

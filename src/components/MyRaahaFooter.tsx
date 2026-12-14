@@ -18,7 +18,7 @@ const MyRaahaFooter = () => {
 
       <div className="footer-main-grid">
         <div className="footer-brand-section">
-          <img src="/images/myraaha-white.png" alt="MyRaaha Logo" className="footer-logo-modern" loading="eager" decoding="async" onError={(e)=>{const t=e.currentTarget;if(!t.dataset.fb){t.dataset.fb='1';t.src='/images/myraaha%20white.png';}}} />
+          <img src="/images/myraaha-white.png" alt="myRaaha Logo" className="footer-logo-modern" loading="eager" decoding="async" onError={(e)=>{const t=e.currentTarget;if(!t.dataset.fb){t.dataset.fb='1';t.src='/images/myraaha%20white.png';}}} />
           <p className="footer-mission">
             Making quality career guidance available for all and at anytime, helping guided capacity building for better demand alignment at local and at national level.
           </p>
@@ -26,7 +26,7 @@ const MyRaahaFooter = () => {
             <a href="https://www.linkedin.com/company/myraaha/about" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin className="w-5 h-5" /></a>
             <a href="https://www.instagram.com/myraaha" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram className="w-5 h-5" /></a>
             <a href="https://x.com/myraahaorg" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><Twitter className="w-5 h-5" /></a>
-            <a href="https://www.facebook.com/people/MyRaaha-Foundation/61589707157375/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook className="w-5 h-5" /></a>
+            <a href="https://www.facebook.com/people/myRaaha-Foundation/61589707157375/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook className="w-5 h-5" /></a>
             <a href="mailto:contact@myraaha.org" aria-label="Mail"><Mail className="w-5 h-5" /></a>
           </div>
         </div>
@@ -61,7 +61,7 @@ const MyRaahaFooter = () => {
 
       <div className="footer-bottom-modern">
         <div className="footer-copyright">
-          © {new Date().getFullYear()} MyRaaha Foundation. All rights reserved.
+          © {new Date().getFullYear()} myRaaha Foundation. All rights reserved.
         </div>
         <div className="footer-legal">
           <Link to="/privacy">Privacy Policy</Link>

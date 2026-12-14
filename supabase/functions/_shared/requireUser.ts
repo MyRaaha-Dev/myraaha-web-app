@@ -1,4 +1,4 @@
-// Shared JWT verification helper for MyRaaha edge functions.
+// Shared JWT verification helper for myRaaha edge functions.
 // Use:
 //   import { requireUser } from "../_shared/requireUser.ts";
 //   const { user, error } = await requireUser(req);

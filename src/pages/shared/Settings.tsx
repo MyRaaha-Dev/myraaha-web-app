@@ -82,7 +82,7 @@ const Settings = () => {
           <div className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/20">
             <Sparkles size={10} className="text-accent" />
             <span className="font-body text-[10px] uppercase tracking-wider font-bold text-accent">
-              MyRaaha ID
+              myRaaha ID
             </span>
           </div>
 

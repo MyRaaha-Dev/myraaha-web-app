@@ -15,7 +15,7 @@ interface SplashScreenProps {
 }
 
 const LOADING_STATUSES = [
-  "Initializing MyRaaha Universe...",
+  "Initializing myRaaha Universe...",
   "Loading Curiosity Compass modules...",
   "Syncing Career Navigator maps...",
   "Compiling personalized AI Roadmaps...",

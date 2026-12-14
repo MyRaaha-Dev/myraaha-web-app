@@ -160,9 +160,9 @@ const EducationalStatus = () => {
   if (activeStep === "status") section = 0;
   else if (activeStep === "stream") section = 1;
   else if (activeStep === "subjects" || activeStep === "missed-subjects" || activeStep === "favorite-subjects") section = 2;
-  else if (activeStep === "skills-intro" || activeStep === "skills") section = 3;
+  else if (activeStep === "skills-intro" || activeStep === "experience-intro" || activeStep === "skills") section = 3;
   else if (activeStep === "certifications") section = 4;
-  else if (activeStep === "experience-intro" || activeStep === "experience") section = 5;
+  else if (activeStep === "experience") section = 5;
   else if (activeStep === "help-needed") section = 6;
 
   const [skippedExperiences, setSkippedExperiences] = useState(false);
@@ -654,15 +654,15 @@ const EducationalStatus = () => {
     } else if (activeStep === "missed-subjects") {
       navigate("/onboarding/education/favorite-subjects");
     } else if (activeStep === "favorite-subjects") {
-      navigate("/onboarding/education/skills-intro");
+      navigate("/onboarding/preview", { state: { from: "/onboarding/education", sectionName: "favorite-subjects" } });
     } else if (activeStep === "skills-intro") {
+      navigate("/onboarding/education/experience-intro");
+    } else if (activeStep === "experience-intro") {
+      setSkippedExperiences(false);
       navigate("/onboarding/education/skills");
     } else if (activeStep === "skills") {
       navigate("/onboarding/education/certifications");
     } else if (activeStep === "certifications") {
-      navigate("/onboarding/education/experience-intro");
-    } else if (activeStep === "experience-intro") {
-      setSkippedExperiences(false);
       navigate("/onboarding/education/experience");
     } else if (activeStep === "experience") {
       navigate("/onboarding/education/help-needed");
@@ -698,14 +698,14 @@ const EducationalStatus = () => {
       } else {
         navigate("/onboarding/education/favorite-subjects");
       }
-    } else if (activeStep === "skills") {
+    } else if (activeStep === "experience-intro") {
       navigate("/onboarding/education/skills-intro");
+    } else if (activeStep === "skills") {
+      navigate("/onboarding/education/experience-intro");
     } else if (activeStep === "certifications") {
       navigate("/onboarding/education/skills");
-    } else if (activeStep === "experience-intro") {
-      navigate("/onboarding/education/certifications");
     } else if (activeStep === "experience") {
-      navigate("/onboarding/education/experience-intro");
+      navigate("/onboarding/education/certifications");
     } else if (activeStep === "help-needed") {
       if (skippedExperiences) {
         navigate("/onboarding/education/experience-intro");
@@ -900,93 +900,131 @@ const EducationalStatus = () => {
   // ─── Render ──────────────────────────────────────────────────────────
   if (showIntro) {
     return (
-      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
-        >
-          {/* Top navigation */}
-          <div className="flex items-center justify-between w-full">
-            <button
-              onClick={goBack}
-              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
-              aria-label="Go back"
-            >
-              <ChevronLeft size={24} className="text-gray-800" />
-            </button>
-          </div>
+      <div className="min-h-[100dvh] w-full bg-white text-gray-900 flex flex-col justify-between overflow-x-hidden font-poppins">
+        {/* Top Header / Back Navigation */}
+        <header className="p-5 md:p-8 flex items-center justify-between z-10 w-full shrink-0">
+          <button
+            onClick={goBack}
+            className="text-gray-800 hover:text-gray-900 p-2 rounded-full hover:bg-gray-100 transition-all duration-200 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-gray-200"
+            aria-label="Back"
+          >
+            <ChevronLeft size={24} className="stroke-[2.5]" />
+          </button>
+        </header>
 
-          {/* Illustration */}
-          <div className="w-full flex justify-center py-2">
-            <img 
-              src={educationStatusIntroImg} 
-              alt="Subjects illustration" 
-              className="max-h-[220px] object-contain"
-            />
-          </div>
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col justify-center px-6 py-2 md:py-6 z-10 max-w-6xl w-full mx-auto my-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center w-full">
+            
+            {/* Illustration Section (Top on Mobile, Left on Desktop) */}
+            <div className="lg:col-span-6 flex justify-center items-center w-full">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.6 }}
+                className="w-full max-w-sm sm:max-w-md lg:max-w-full"
+              >
+                <img
+                  src={educationStatusIntroImg}
+                  alt="Education Status Illustration"
+                  className="w-full h-auto object-contain mx-auto max-h-[300px] sm:max-h-[380px] lg:max-h-[500px] !rounded-none"
+                />
+              </motion.div>
+            </div>
 
-          {/* Section label */}
-          <div className="text-left">
-            <span className="text-xs font-black tracking-widest text-gray-500 uppercase">
-              MODULE 2 OF 3 | EDUCATIONAL STATUS
-            </span>
-          </div>
+            {/* Copy and Cards Section (Bottom on Mobile, Right on Desktop) */}
+            <div className="lg:col-span-6 space-y-6 md:space-y-8 flex flex-col justify-center text-left">
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="space-y-3"
+              >
+                <p className="text-xs font-semibold tracking-wider text-gray-500 uppercase flex items-center gap-1.5 font-poppins">
+                  SECTION 2 <span className="font-normal text-gray-400">OF</span> 3 
+                  <span className="text-gray-300">|</span> 
+                  <span className="text-gray-500 tracking-widest">EDUCATIONAL STATUS</span>
+                </p>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-gray-900 leading-tight font-poppins">
+                  Your subjects, and what actually pulls you
+                </h1>
+                <p className="text-gray-600 text-sm sm:text-base md:text-lg leading-relaxed font-normal font-poppins">
+                  This is where your map starts bending toward real options, not generic ones.
+                </p>
+              </motion.div>
 
-          {/* Headings */}
-          <div className="text-left space-y-2">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
-              Your subjects, and what actually pulls you
-            </h1>
-            <p className="text-gray-600 text-sm font-medium leading-relaxed">
-              This is where your map starts bending toward real options, not generic ones.
-            </p>
-          </div>
+              {/* Information Cards Stack */}
+              <div className="space-y-4 w-full">
+                {/* Card 1: What will you do? */}
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.5, delay: 0.2 }}
+                  className="w-full bg-[#f1f1f1]/70 border border-[#e5e5e5] rounded-3xl p-5 flex items-start gap-4 text-left"
+                >
+                  <div className="p-1 text-gray-800 shrink-0">
+                    <Clock size={24} className="stroke-[1.75]" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-gray-600 font-medium text-xs uppercase tracking-wider font-poppins">
+                      What will you do?
+                    </h3>
+                    <p className="text-gray-800 font-semibold italic text-sm leading-relaxed font-poppins">
+                      Rate your subjects and flag your favourites. About 3 minutes.
+                    </p>
+                  </div>
+                </motion.div>
 
-          {/* Info cards */}
-          <div className="flex flex-col gap-4">
-            {/* Card 1: What will you do */}
-            <div className="flex items-start gap-4 p-5 rounded-2xl bg-zinc-100/80">
-              <div className="p-2.5 bg-white rounded-xl shadow-sm text-gray-800 shrink-0">
-                <Clock size={20} />
+                {/* Card 2: What will you unlock? */}
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.5, delay: 0.3 }}
+                  className="w-full bg-gradient-to-r from-[#7c3aed] to-[#5500cb] text-white rounded-3xl p-5 flex items-start gap-4 shadow-md shadow-purple-900/10 text-left"
+                >
+                  <div className="p-1 text-white shrink-0">
+                    <Trophy size={24} className="stroke-[1.75]" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-white/80 font-medium text-xs uppercase tracking-wider font-poppins">
+                      What will you unlock?
+                    </h3>
+                    <p className="text-white font-semibold italic text-sm leading-relaxed font-poppins">
+                      Compass Calibrated: <span className="font-normal text-white/90">Your route starts pointing somewhere.</span>
+                    </p>
+                  </div>
+                </motion.div>
               </div>
-              <div className="text-left space-y-1">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  What will you do?
-                </p>
-                <p className="text-[14px] font-semibold text-gray-800 italic leading-relaxed">
-                  Rate your subjects and flag your favourites. About 3 minutes.
-                </p>
+
+              {/* Desktop Continue Button */}
+              <div className="hidden lg:block pt-2">
+                <motion.button
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.4 }}
+                  onClick={goNext}
+                  className="w-full bg-[#5500cb] hover:bg-[#4400a3] text-white font-semibold text-sm tracking-wider uppercase py-4 rounded-full shadow-lg shadow-purple-950/20 active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2"
+                >
+                  Continue
+                </motion.button>
               </div>
             </div>
 
-            {/* Card 2: What will you unlock */}
-            <div className="flex items-start gap-4 p-5 rounded-2xl bg-gradient-to-r from-[#5500cb] to-[#7c3aed] text-white">
-              <div className="p-2.5 bg-white/10 rounded-xl text-white shrink-0">
-                <Trophy size={20} />
-              </div>
-              <div className="text-left space-y-1">
-                <p className="text-xs font-bold text-white/70 uppercase tracking-wider">
-                  What will you unlock?
-                </p>
-                <p className="text-[14px] font-semibold text-white italic leading-relaxed">
-                  Compass Calibrated: <span className="font-normal text-white/90">Your route starts pointing somewhere.</span>
-                </p>
-              </div>
-            </div>
           </div>
+        </main>
 
-          {/* Action button */}
-          <div className="mt-4">
-            <Button
-              onClick={goNext}
-              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
-            >
-              CONTINUE
-            </Button>
-          </div>
-        </motion.div>
+        {/* Mobile Continue Button (Sticky at Bottom) */}
+        <footer className="p-6 md:p-8 z-10 w-full flex justify-center lg:hidden">
+          <motion.button
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            onClick={goNext}
+            className="w-full bg-[#5500cb] hover:bg-[#4400a3] text-white font-semibold text-sm tracking-wider uppercase py-4 rounded-full shadow-lg shadow-purple-950/20 active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2"
+          >
+            Continue
+          </motion.button>
+        </footer>
       </div>
     );
   }
@@ -1087,7 +1125,7 @@ const EducationalStatus = () => {
             </div>
             <div className="flex-grow text-left">
               <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
-                Unlock the Discovery Test for free
+                Unlock the Psychometric Test for free
               </h4>
               <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
                 Worth ₹2,999 · All yours when you finish this module!
@@ -1096,7 +1134,7 @@ const EducationalStatus = () => {
           </div>
 
           {/* Main Question Content */}
-          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6 overflow-y-auto max-h-[60vh] pr-2">
+          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6">
             <div>
               <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
                 QUESTION 1 OF 4
@@ -1248,7 +1286,7 @@ const EducationalStatus = () => {
                   </button>
 
                   {streamOpen && (
-                    <div className="absolute z-50 w-full mt-2 p-3 bg-white border-2 border-gray-100 rounded-xl space-y-1 shadow-lg">
+                    <div className="absolute z-50 w-full mt-2 p-3 bg-white border-2 border-gray-100 rounded-xl space-y-1 shadow-lg max-h-[220px] overflow-y-auto">
                       {["Science", "Commerce", "Arts / Humanities", "Vocational"].map((s) => {
                         const isSelected = stream === s;
                         return (
@@ -1381,7 +1419,7 @@ const EducationalStatus = () => {
             </div>
             <div className="flex-grow text-left">
               <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
-                Unlock the Discovery Test for free
+                Unlock the Psychometric Test for free
               </h4>
               <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
                 Worth ₹2,999 · All yours when you finish this module!
@@ -1390,7 +1428,7 @@ const EducationalStatus = () => {
           </div>
 
           {/* Main Question Content */}
-          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6 overflow-y-auto max-h-[60vh] pr-2">
+          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6">
             <div>
               <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
                 QUESTION 1 OF 4
@@ -1704,7 +1742,7 @@ const EducationalStatus = () => {
             </div>
             <div className="flex-grow text-left">
               <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
-                Unlock the Discovery Test for free
+                Unlock the Psychometric Test for free
               </h4>
               <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
                 Worth ₹2,999 · All yours when you finish this module!
@@ -1713,7 +1751,7 @@ const EducationalStatus = () => {
           </div>
 
           {/* Main Question Content */}
-          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6 overflow-y-auto max-h-[60vh] pr-2">
+          <div className="w-full flex-grow flex flex-col justify-start text-left gap-6">
             <div>
               <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
                 QUESTION 4 OF 4
@@ -1804,90 +1842,132 @@ const EducationalStatus = () => {
   // ─── Custom Everything Else Intro screen (after section 3) ───────────
   if (showSkillsIntro) {
     return (
-      <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col font-poppins justify-between p-6 md:p-12 overflow-x-hidden">
-        {/* Centered vertical container */}
-        <div className="max-w-xl w-full mx-auto flex-grow flex flex-col justify-between gap-8 my-auto">
-          
-          {/* Top navigation */}
-          <div className="flex items-center justify-between w-full pb-2 shrink-0">
-            <button
-              type="button"
-              onClick={goBack}
-              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors"
-              aria-label="Go back"
-            >
-              <ChevronLeft size={24} className="text-gray-800" />
-            </button>
-          </div>
+      <div className="min-h-[100dvh] w-full bg-white text-gray-900 flex flex-col justify-between overflow-x-hidden font-poppins">
+        {/* Top Header / Back Navigation */}
+        <header className="p-5 md:p-8 flex items-center justify-between z-10 w-full shrink-0">
+          <button
+            onClick={goBack}
+            className="text-gray-800 hover:text-gray-900 p-2 rounded-full hover:bg-gray-100 transition-all duration-200 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-gray-200"
+            aria-label="Back"
+          >
+            <ChevronLeft size={24} className="stroke-[2.5]" />
+          </button>
+        </header>
 
-          {/* Illustration */}
-          <div className="w-full flex justify-center py-2 shrink-0">
-            <img 
-              src={everythingElseIntroImg} 
-              alt="Everything else illustration" 
-              className="max-h-[220px] object-contain select-none"
-              draggable={false}
-            />
-          </div>
+        {/* Main Content Area */}
+        <main className="flex-1 flex flex-col justify-center px-6 py-2 md:py-6 z-10 max-w-6xl w-full mx-auto my-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center w-full">
+            
+            {/* Illustration Section (Top on Mobile, Left on Desktop) */}
+            <div className="lg:col-span-6 flex justify-center items-center w-full">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.6 }}
+                className="w-full max-w-sm sm:max-w-md lg:max-w-full"
+              >
+                <img
+                  src={everythingElseIntroImg}
+                  alt="Everything else illustration"
+                  className="w-full h-auto object-contain mx-auto max-h-[300px] sm:max-h-[380px] lg:max-h-[500px] !rounded-none"
+                  draggable={false}
+                />
+              </motion.div>
+            </div>
 
-          {/* Label and Headings */}
-          <div className="text-left space-y-3 shrink-0 font-poppins">
-            <span className="text-xs font-bold text-gray-400 tracking-wider uppercase block">
-              SECTION 3 OF 3 | EVERYTHING ELSE
-            </span>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
-              The stuff beyond marks - clubs, sport, art, code, volunteering, anything you've worked on, or trained in.
-            </h1>
-            <p className="text-gray-600 text-sm font-medium leading-relaxed">
-              Careers care about far more than grades, and this is your proof of what you can actually do.
-            </p>
-          </div>
+            {/* Copy and Cards Section (Bottom on Mobile, Right on Desktop) */}
+            <div className="lg:col-span-6 space-y-6 md:space-y-8 flex flex-col justify-center text-left">
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="space-y-3"
+              >
+                <p className="text-xs font-semibold tracking-wider text-gray-500 uppercase flex items-center gap-1.5 font-poppins">
+                  SECTION 3 <span className="font-normal text-gray-400">OF</span> 3 
+                  <span className="text-gray-300">|</span> 
+                  <span className="text-gray-500 tracking-widest font-bold">EVERYTHING ELSE</span>
+                </p>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-gray-900 leading-tight font-poppins">
+                  The stuff beyond marks - clubs, sport, art, code, volunteering, anything you've worked on, or trained in.
+                </h1>
+                <p className="text-gray-600 text-sm sm:text-base leading-relaxed font-normal font-poppins">
+                  Careers care about far more than grades, and this is your proof of what you can actually do.
+                </p>
+              </motion.div>
 
-          {/* Cards */}
-          <div className="flex flex-col gap-4 w-full">
-            {/* Card 1: What will you do */}
-            <div className="flex items-start gap-4 p-5 rounded-[20px] bg-zinc-100/90 text-gray-800">
-              <div className="p-2.5 bg-white rounded-xl shadow-sm text-gray-800 shrink-0">
-                <Clock size={20} className="text-gray-700" />
+              {/* Information Cards Stack */}
+              <div className="space-y-4 w-full">
+                {/* Card 1: What will you do? */}
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.5, delay: 0.2 }}
+                  className="w-full bg-[#f1f1f1]/70 border border-[#e5e5e5] rounded-3xl p-5 flex items-start gap-4 text-left"
+                >
+                  <div className="p-1 text-gray-800 shrink-0">
+                    <Clock size={24} className="stroke-[1.75]" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-gray-600 font-medium text-xs uppercase tracking-wider font-poppins">
+                      What will you do?
+                    </h3>
+                    <p className="text-gray-800 font-semibold italic text-sm leading-relaxed font-poppins">
+                      Add your activities, projects, courses, or certificates. Totally fine to have little or none yet, just add what you've got. About 4 minutes.
+                    </p>
+                  </div>
+                </motion.div>
+
+                {/* Card 2: What will you unlock? */}
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.5, delay: 0.3 }}
+                  className="w-full bg-gradient-to-r from-[#7c3aed] to-[#5500cb] text-white rounded-3xl p-5 flex items-start gap-4 shadow-md shadow-purple-900/10 text-left"
+                >
+                  <div className="p-1 text-white shrink-0">
+                    <Trophy size={24} className="stroke-[1.75]" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-white/80 font-medium text-xs uppercase tracking-wider font-poppins">
+                      What will you unlock?
+                    </h3>
+                    <p className="text-white font-semibold italic text-sm leading-relaxed font-poppins">
+                      Completes your persona and unlocks your reveal!
+                    </p>
+                  </div>
+                </motion.div>
               </div>
-              <div className="text-left space-y-1">
-                <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                  What will you do?
-                </p>
-                <p className="text-xs font-semibold text-gray-800 italic leading-relaxed">
-                  Add your activities, projects, courses, or certificates. Totally fine to have little or none yet, just add what you've got. About 4 minutes.
-                </p>
+
+              {/* Desktop Continue Button */}
+              <div className="hidden lg:block pt-2">
+                <motion.button
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.4 }}
+                  onClick={goNext}
+                  className="w-full bg-[#5500cb] hover:bg-[#4400a3] text-white font-semibold text-sm tracking-wider uppercase py-4 rounded-full shadow-lg shadow-purple-950/20 active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2"
+                >
+                  Continue
+                </motion.button>
               </div>
             </div>
 
-            {/* Card 2: What will you unlock */}
-            <div className="flex items-start gap-4 p-5 rounded-[20px] bg-gradient-to-r from-[#5500cb] to-[#7c3aed] text-white">
-              <div className="p-2.5 bg-white/10 rounded-xl text-white shrink-0">
-                <Trophy size={20} />
-              </div>
-              <div className="text-left space-y-1">
-                <p className="text-[11px] font-bold text-white/70 uppercase tracking-wider">
-                  What will you unlock?
-                </p>
-                <p className="text-xs font-semibold text-white italic leading-relaxed">
-                  Completes your persona and unlocks your reveal!
-                </p>
-              </div>
-            </div>
           </div>
+        </main>
 
-          {/* Action button */}
-          <div className="w-full shrink-0 pt-4">
-            <button
-              type="button"
-              onClick={goNext}
-              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-5 rounded-full font-bold tracking-wider text-sm sm:text-base transition-all shadow-md h-auto uppercase"
-            >
-              CONTINUE
-            </button>
-          </div>
-
-        </div>
+        {/* Mobile Continue Button (Sticky at Bottom) */}
+        <footer className="p-6 md:p-8 z-10 w-full flex justify-center lg:hidden">
+          <motion.button
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            onClick={goNext}
+            className="w-full bg-[#5500cb] hover:bg-[#4400a3] text-white font-semibold text-sm tracking-wider uppercase py-4 rounded-full shadow-lg shadow-purple-950/20 active:scale-[0.98] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-2"
+          >
+            Continue
+          </motion.button>
+        </footer>
       </div>
     );
   }
@@ -2064,6 +2144,8 @@ const EducationalStatus = () => {
               </h1>
             </div>
 
+            <OnboardingRewardBanner currentProgress={progressPct} />
+
             {/* Missed Subject entries */}
             <div className="flex flex-col gap-6">
               {missedSubjectEntries.map((subject, i) => {
@@ -2077,6 +2159,8 @@ const EducationalStatus = () => {
                   updateMissedSubject(i, val);
                   setOpenDropdown(null);
                 };
+
+                const isCustom = subject && !SUBJECT_NAMES.filter(x => x !== "Other").includes(subject);
 
                 return (
                   <div key={i} className="flex flex-col gap-0">
@@ -2130,6 +2214,16 @@ const EducationalStatus = () => {
                         </div>
                       )}
                     </div>
+
+                    {isCustom && (
+                      <input
+                        type="text"
+                        value={subject === "Other" ? "" : subject}
+                        onChange={(e) => updateMissedSubject(i, e.target.value || "Other")}
+                        placeholder="Enter subject name"
+                        className="mt-3 w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -2241,6 +2335,8 @@ const EducationalStatus = () => {
               </h1>
             </div>
 
+            <OnboardingRewardBanner currentProgress={progressPct} />
+
             {/* Favorite Subject entries */}
             <div className="flex flex-col gap-6">
               {favSubjects.map((subject, i) => {
@@ -2254,6 +2350,8 @@ const EducationalStatus = () => {
                   updateFavSubject(i, val);
                   setOpenDropdown(null);
                 };
+
+                const isCustom = subject && !SUBJECT_NAMES.filter(x => x !== "Other").includes(subject);
 
                 return (
                   <div key={i} className="flex flex-col gap-0">
@@ -2307,6 +2405,16 @@ const EducationalStatus = () => {
                         </div>
                       )}
                     </div>
+
+                    {isCustom && (
+                      <input
+                        type="text"
+                        value={subject === "Other" ? "" : subject}
+                        onChange={(e) => updateFavSubject(i, e.target.value || "Other")}
+                        placeholder="Enter custom subject name"
+                        className="mt-3 w-full px-4 py-4 rounded-xl border-2 border-gray-200 bg-white text-gray-700 font-medium text-[15px] focus:outline-none focus:border-[#5500cb] transition-all placeholder:text-gray-400"
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -2409,6 +2517,8 @@ const EducationalStatus = () => {
               Select the subjects you have currently and also mention your performance in each of them.
             </h1>
           </div>
+
+          <OnboardingRewardBanner currentProgress={progressPct} />
 
           {/* Subject entries */}
           <div className="flex flex-col gap-6">
@@ -2610,6 +2720,8 @@ const EducationalStatus = () => {
               Mention all your training and certifications and summarize on your learnings from that, if there are any at this stage. Add all of them.
             </h1>
           </div>
+
+          <OnboardingRewardBanner currentProgress={progressPct} />
 
           {/* Custom Certification entries */}
           <div className="flex flex-col gap-8 w-full">
@@ -2813,6 +2925,7 @@ const EducationalStatus = () => {
             <span className="text-xl font-black">+</span> ADD ANOTHER
           </button>
 
+
           {/* Action buttons */}
           <div className="flex flex-col items-center gap-4 mt-2 w-full">
             <Button
@@ -2906,6 +3019,8 @@ const EducationalStatus = () => {
               Elaborate your experiences, if there are any at this stage. Add all your experiences.
             </h1>
           </div>
+
+          <OnboardingRewardBanner currentProgress={progressPct} />
 
           {/* Custom Experience entries */}
           <div className="flex flex-col gap-8 w-full">
@@ -3109,6 +3224,7 @@ const EducationalStatus = () => {
             <span className="text-xl font-black">+</span> ADD ANOTHER EXPERIENCE
           </button>
 
+
           {/* Action buttons */}
           <div className="flex flex-col items-center gap-4 mt-2 w-full">
             <Button
@@ -3133,11 +3249,8 @@ const EducationalStatus = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
-      <OnboardingProgressBar progress={progressPct} />
-      <OnboardingRewardBanner currentProgress={progressPct} />
-      <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl w-full space-y-6 my-auto">
+    <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto w-full">
+      <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl w-full space-y-6 my-auto">
           {/* Top navigation for default layout */}
           <div className="flex items-center justify-between w-full">
             <button
@@ -3183,6 +3296,7 @@ const EducationalStatus = () => {
               {section === 0 && (
                 <>
                   <SectionHeader icon={GraduationCap} title="Where are you in your studies right now?" subtitle="Helps us suggest the right next education + skill moves." />
+                  <OnboardingRewardBanner currentProgress={progressPct} />
                   <div className="space-y-4">
                     <div>
                       <label className="text-sm font-body text-foreground mb-2 block">Your current status *</label>
@@ -3218,6 +3332,7 @@ const EducationalStatus = () => {
               {section === 1 && (
                 <>
                   <SectionHeader icon={Layers} title={showStream ? "Which stream are you in?" : "Tell us about your program"} />
+                  <OnboardingRewardBanner currentProgress={progressPct} />
                   {showStream && (
                     <div className="flex flex-wrap gap-2 justify-center">
                       {STREAMS.map(s => <Chip key={s} active={stream === s} onClick={() => setStream(s)}>{s}</Chip>)}
@@ -3246,6 +3361,7 @@ const EducationalStatus = () => {
               {section === 3 && (
                 <>
                   <SectionHeader icon={Sparkles} title="What skills do you have?" subtitle="Add a few — we'll rate confidence next." />
+                  <OnboardingRewardBanner currentProgress={progressPct} />
                   <div className="space-y-3">
                     {skills.map((s, i) => (
                       <div key={i} className="bg-card border border-border rounded-xl p-3 space-y-2">
@@ -3379,6 +3495,7 @@ const EducationalStatus = () => {
               {section === 6 && (
                 <>
                   <SectionHeader icon={Target} title="What are you preparing for & how can we help?" />
+                  <OnboardingRewardBanner currentProgress={progressPct} />
                   <div className="space-y-4">
                     <div>
                       <label className="text-sm font-body text-foreground mb-2 block">Currently preparing for</label>
@@ -3387,7 +3504,7 @@ const EducationalStatus = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="text-sm font-body text-foreground mb-2 block">What kind of help do you want from MyRaaha? *</label>
+                      <label className="text-sm font-body text-foreground mb-2 block">What kind of help do you want from myRaaha? *</label>
                       <div className="flex flex-wrap gap-2">
                         {HELP_OPTIONS.map(h => <Chip key={h} active={helpWith.includes(h)} onClick={() => toggleArr(helpWith, h, setHelpWith)}>{h}</Chip>)}
                       </div>
@@ -3400,6 +3517,7 @@ const EducationalStatus = () => {
 
             </motion.div>
           </AnimatePresence>
+
 
           <div className="flex flex-col items-center gap-4 pt-2">
             <div className="flex justify-between w-full">
@@ -3420,7 +3538,6 @@ const EducationalStatus = () => {
             </button>
           </div>
         </motion.div>
-      </div>
     </div>
   );
 };

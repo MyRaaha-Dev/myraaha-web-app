@@ -162,7 +162,6 @@ const demographicQuestions: DemographicQuestion[] = [
 ];
 
 const DEMOGRAPHICS_STEPS = [
-  "intro",
   "name",
   "gender",
   "age",
@@ -207,10 +206,9 @@ const JourneyDiscovery = () => {
   const { profile, updateProfile, user } = useAuth();
   const navigate = useNavigate();
   const { stepName } = useParams<{ stepName?: string }>();
-  const activeStepName = stepName || "intro";
+  const activeStepName = stepName || "name";
   const stepIndex = DEMOGRAPHICS_STEPS.indexOf(activeStepName);
-  const showIntro = stepIndex <= 0;
-  const step = stepIndex > 0 ? stepIndex - 1 : 0;
+  const step = stepIndex >= 0 ? stepIndex : 0;
 
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -365,13 +363,11 @@ const JourneyDiscovery = () => {
   const totalSteps = demographicQuestions.length;
   const progressPercent = 25 + Math.round((step / totalSteps) * 30);
 
-  const canNext = activeStepName === "intro"
-    ? true
-    : step === 0
-      ? (!!answers.full_name?.trim() && !!answers.preferred_name?.trim())
-      : activeStepName === "birth-date"
-        ? (!!answers.date_of_birth && /^\d{4}-\d{2}-\d{2}$/.test(answers.date_of_birth) && !!answers.location?.trim())
-        : !!answers[currentQ?.id]?.trim();
+  const canNext = step === 0
+    ? (!!answers.full_name?.trim() && !!answers.preferred_name?.trim())
+    : activeStepName === "birth-date"
+      ? (!!answers.date_of_birth && /^\d{4}-\d{2}-\d{2}$/.test(answers.date_of_birth) && !!answers.location?.trim())
+      : !!answers[currentQ?.id]?.trim();
 
   const handleFieldChange = (field: string, value: string) => {
     setAnswers(prev => ({ ...prev, [field]: value }));
@@ -430,6 +426,8 @@ const JourneyDiscovery = () => {
     await saveProgress(answers);
     if (stepIndex > 0) {
       navigate(`/onboarding/demographics/${DEMOGRAPHICS_STEPS[stepIndex - 1]}`);
+    } else {
+      navigate("/onboarding/user-type");
     }
   };
 
@@ -462,98 +460,12 @@ const JourneyDiscovery = () => {
       },
       onboarding_status: "educational_status" as any,
     } as any);
-    navigate("/onboarding/preview");
+    navigate("/onboarding/preview", { state: { from: "/onboarding/demographics", isEndOfModule: true } });
   };
 
   const sectionLabel = currentQ.section;
 
-  if (showIntro) {
-    return (
-      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-2 sm:p-8 flex flex-col gap-6"
-        >
-          {/* Top section: Back button & Illustration */}
-          <div className="relative w-full text-center">
-            <button
-              onClick={() => navigate("/onboarding/user-type")}
-              className="absolute left-0 top-0 p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors z-10"
-              aria-label="Go back"
-            >
-              <ChevronLeft size={24} className="text-gray-800" />
-            </button>
-            <div className="pt-6 pb-2">
-              <img
-                src={discoveryIntroImg}
-                alt="Discovery Intro Illustration"
-                className="w-full max-w-[260px] sm:max-w-[280px] aspect-square object-contain mx-auto select-none"
-                draggable={false}
-              />
-            </div>
-          </div>
 
-          {/* Text content */}
-          <div className="space-y-3">
-            <p className="text-[11px] sm:text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
-              MODULE 1 OF 3 <span className="mx-1 text-muted-foreground/30">|</span> DEMOGRAPHICS
-            </p>
-            <h1 className="text-2xl sm:text-3.5xl font-extrabold text-foreground tracking-tight leading-tight">
-              Let's start with where you're standing
-            </h1>
-            <p className="text-sm sm:text-base text-muted-foreground font-medium font-body leading-relaxed mt-1">
-              So nothing we show you ever feels generic or copy-pasted.
-            </p>
-          </div>
-
-          {/* Cards */}
-          <div className="space-y-3.5">
-            {/* Card 1: What will you do */}
-            <div className="flex gap-4 p-4 sm:p-5 rounded-2xl bg-[#f1f1f1] border border-transparent text-left items-start">
-              <div className="p-1 rounded-lg text-gray-900 shrink-0 mt-0.5">
-                <Timer size={24} />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm sm:text-base font-bold text-gray-900 leading-none">
-                  What will you do?
-                </h3>
-                <p className="text-xs sm:text-sm text-gray-600 font-semibold italic leading-relaxed mt-1">
-                  10 quick questions about your subjects, your setup, who you turn to. Mostly taps. About 2 minutes.
-                </p>
-              </div>
-            </div>
-
-            {/* Card 2: What will you unlock */}
-            <div className="flex gap-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#5500cb] to-[#7c3aed] text-white shadow-md shadow-purple-600/10 text-left items-start">
-              <div className="p-1 rounded-lg text-white shrink-0 mt-0.5">
-                <Trophy size={24} />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-sm sm:text-base font-bold text-white leading-none">
-                  What will you unlock?
-                </h3>
-                <p className="text-xs sm:text-sm text-white/95 font-semibold italic leading-relaxed mt-1">
-                  You essentially drop your first pin and begin drawing your own career map!
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Continue button */}
-          <div className="pt-2">
-            <Button
-              onClick={handleNext}
-              className="w-full bg-[#5500cb] hover:bg-[#4500a8] active:scale-[0.99] text-white py-6 rounded-xl font-bold tracking-wider text-sm sm:text-base transition-all shadow-lg shadow-purple-600/20 h-auto"
-            >
-              CONTINUE
-            </Button>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
 
   if (step === 0) {
     return (
@@ -946,16 +858,13 @@ const JourneyDiscovery = () => {
 
   if (activeStepName === "birth-date") {
     return (
-      <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
-        <OnboardingProgressBar progress={progressPercent} />
-        <OnboardingRewardBanner currentProgress={progressPercent} />
-        <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-4 sm:p-8 flex flex-col gap-6"
-          >
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto w-full">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-4 sm:p-8 flex flex-col gap-6 my-auto"
+        >
             {/* Top portion containing Header, Progress, Title, Options */}
             <div className="flex flex-col gap-6 w-full">
               {/* Top navigation */}
@@ -1011,6 +920,8 @@ const JourneyDiscovery = () => {
                 </div>
               </div>
 
+              <OnboardingRewardBanner currentProgress={progressPercent} />
+
               {/* Form Fields Stack */}
               <div className="flex flex-col gap-6 text-left w-full">
                 {/* Question 4: DOB */}
@@ -1050,6 +961,7 @@ const JourneyDiscovery = () => {
               </div>
             </div>
 
+
             {/* Bottom portion containing Continue, Mark for Review */}
             <div className="flex flex-col items-center gap-4 w-full mt-6">
               <Button
@@ -1070,7 +982,6 @@ const JourneyDiscovery = () => {
               </button>
             </div>
           </motion.div>
-        </div>
       </div>
     );
   }
@@ -1087,17 +998,13 @@ const JourneyDiscovery = () => {
     ];
 
     return (
-      <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
-        <OnboardingProgressBar progress={progressPercent} />
-        <OnboardingRewardBanner currentProgress={progressPercent} />
-        
-        <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-4 sm:p-8 flex flex-col gap-6"
-          >
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto w-full">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md md:max-w-xl bg-transparent sm:bg-card sm:border sm:border-border sm:shadow-sm rounded-3xl p-4 sm:p-8 flex flex-col gap-6 my-auto"
+        >
             {/* Top portion containing Header, Progress, Title, Options */}
             <div className="flex flex-col gap-6 w-full">
               {/* Top navigation */}
@@ -1163,6 +1070,8 @@ const JourneyDiscovery = () => {
                 </h1>
               </div>
 
+              <OnboardingRewardBanner currentProgress={progressPercent} />
+
               {/* Options List */}
               <div className="flex flex-col gap-3">
                 {areaOptions.map((opt) => {
@@ -1196,6 +1105,7 @@ const JourneyDiscovery = () => {
               </div>
             </div>
 
+
             {/* Bottom portion containing Continue, Mark for Review */}
             <div className="flex flex-col items-center gap-4 w-full mt-6">
               <Button
@@ -1216,7 +1126,6 @@ const JourneyDiscovery = () => {
               </button>
             </div>
           </motion.div>
-        </div>
       </div>
     );
   }
@@ -1870,15 +1779,12 @@ const JourneyDiscovery = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
-      <OnboardingProgressBar progress={progressPercent} />
-      <OnboardingRewardBanner currentProgress={progressPercent} />
-      <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-4 sm:p-6 py-4 pb-6">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-xl w-full space-y-6 my-auto"
-        >
+    <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto w-full">
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="max-w-xl w-full space-y-6 my-auto"
+      >
           {/* Top navigation */}
           <div className="flex items-center justify-between w-full">
             <button
@@ -1938,6 +1844,8 @@ const JourneyDiscovery = () => {
                 </h1>
               </div>
 
+              <OnboardingRewardBanner currentProgress={progressPercent} />
+
               {currentQ.type === "text" && (
                 <div className="max-w-md mx-auto">
                   <Input
@@ -1986,6 +1894,7 @@ const JourneyDiscovery = () => {
             </motion.div>
           </AnimatePresence>
 
+
           <div className="flex flex-col items-center gap-4 pt-2">
             <div className="flex justify-between w-full">
               <Button variant="ghost" onClick={handleBack} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
@@ -2007,7 +1916,6 @@ const JourneyDiscovery = () => {
             </button>
           </div>
         </motion.div>
-      </div>
     </div>
   );
 };

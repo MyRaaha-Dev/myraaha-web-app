@@ -2,14 +2,14 @@ import { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, UploadCloud, Send, Check, AlertTriangle, Trash2, Image } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import './WriteForMyRaahaModal.css';
+import './WriteFormyRaahaModal.css';
 
-interface WriteForMyRaahaModalProps {
+interface WriteFormyRaahaModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const WriteForMyRaahaModal = ({ isOpen, onClose }: WriteForMyRaahaModalProps) => {
+const WriteFormyRaahaModal = ({ isOpen, onClose }: WriteFormyRaahaModalProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -146,7 +146,7 @@ const WriteForMyRaahaModal = ({ isOpen, onClose }: WriteForMyRaahaModalProps) =>
           {!isSuccess ? (
             <>
               <div className="write-modal-header">
-                <h2>Publish on MyRaaha Insights</h2>
+                <h2>Publish on myRaaha Insights</h2>
                 <p>Share your perspective, research, or success story with our community of career navigators.</p>
               </div>
 
@@ -344,7 +344,7 @@ const WriteForMyRaahaModal = ({ isOpen, onClose }: WriteForMyRaahaModalProps) =>
                 <Check size={48} className="success-check-icon" />
               </div>
               <h2>Submission Received!</h2>
-              <p>Thank you for contributing to the MyRaaha community. Our editorial team will review your insight and you will be notified once it is published.</p>
+              <p>Thank you for contributing to the myRaaha community. Our editorial team will review your insight and you will be notified once it is published.</p>
             </div>
           )}
         </div>
@@ -354,5 +354,5 @@ const WriteForMyRaahaModal = ({ isOpen, onClose }: WriteForMyRaahaModalProps) =>
   );
 };
 
-export default WriteForMyRaahaModal;
+export default WriteFormyRaahaModal;
 

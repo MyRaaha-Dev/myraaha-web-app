@@ -210,7 +210,7 @@ The user's state is not static. As they complete lessons, log reflections, or co
     where $\alpha \in [0, 1]$ represents the impact factor of the completed task.
 2.  **Vector Drifts**: The system compares the angle between $\mathbf{u}(t)$ and target role vectors $\mathbf{v}_R$ to identify interests and nudge alternatives:
     $$\theta = \arccos\left(\frac{\mathbf{u}(t) \cdot \mathbf{v}_R}{\|\mathbf{u}(t)\| \|\mathbf{v}_R\|}\right)$$
-    If the user's drift angle decreases toward a cluster (e.g., Product Design) without them explicitly searching for it, MyRaaha fires a bottom sheet suggestion.
+    If the user's drift angle decreases toward a cluster (e.g., Product Design) without them explicitly searching for it, myRaaha fires a bottom sheet suggestion.
 
 ### B. Live Hiring Pulse (The Traffic Layer)
 This layer overlays market demand metrics directly onto the career nodes:
@@ -312,7 +312,7 @@ Paths leading to public sector roles (State PSCs, civil services, banking) dynam
 ### C. Full Accessibility Modes
 *   **Neurodivergent Mode**: Replaces high-frequency pulsing maps with a high-contrast static interface. Highlights step-by-step checklists over visual map clusters to reduce sensory fatigue.
 *   **Hands-Free Voice Navigation**: Provides keyboard-free exploration via Web Speech API, permitting commands like:
-    *   *"Hey MyRaaha, search Product Manager"*
+    *   *"Hey myRaaha, search Product Manager"*
     *   *"Show my match score"*
     *   *"Plan fastest route to destination"*
 *   **State-Specific Regional Language Translation**: Enables mid-session layout translation across 10 major Indian languages (Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, and English).

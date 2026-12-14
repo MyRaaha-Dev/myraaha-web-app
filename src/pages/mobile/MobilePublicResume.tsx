@@ -63,7 +63,7 @@ const MobilePublicResume: React.FC<MobilePublicResumeProps> = ({ resume, payload
       </main>
 
       <footer className="resume-footer-mobile">
-        <Shield size={16} /> <span>Verified by MyRaaha</span>
+        <Shield size={16} /> <span>Verified by myRaaha</span>
       </footer>
     </div>
   );

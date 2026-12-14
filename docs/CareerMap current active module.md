@@ -248,41 +248,6 @@ Dynamic pins that render when zoomed in (`zoomScale > 1.0`):
 
 - **Right-Click Context Menu Box:** A dropdown menu positioned at the click coordinate (`x`, `y`) containing the actions list (Plan Path, Measure Distance, etc.).
 
-Edited CareerMap%20current%20active%20module.md
-Viewed CareerMap%20current%20active%20module.md:283-289
-Viewed CareerMap%20current%20active%20module.md:1-287
-Searched for "sequenceModeActive"
-Searched for "sequence"
-Searched for "activeMapType"
-Searched for "MapType"
-Searched for "activeHotspot"
-Searched for "showRoads"
-Searched for "Opacity > 0"
-Viewed CareerMap.tsx:550-650
-Searched for "useCareerMapData"
-Viewed useCareerMapData.ts:1-239
-Viewed careerMapProjection.ts:1-191
-Viewed CareerMap.tsx:1210-1380
-Searched for "activeRoute"
-Searched for "path"
-Viewed CareerMap.tsx:7530-7630
-Searched for "measureDistancePoints"
-Searched for "route"
-Searched for "route-path-animated"
-Searched for "activeLayers"
-Viewed CareerMap.tsx:1070-1140
-Viewed CareerMap.tsx:680-700
-Searched for "salaryHeat"
-Searched for "arViewActive"
-Searched for "arView"
-Searched for "AR"
-Searched for "voiceNavigatorOpen"
-Searched for "Modal"
-Viewed CareerMap.tsx:7175-7350
-Searched for "realityCheck"
-
-Based on a complete analysis of the `CareerMap.tsx` UI layout and map-layer rendering logic, here is the exhaustive, non-hallucinated inventory of all features, overlays, and controls that exist within the CareerMap interface:
-
 ---
 
 ### 1. Persistent Top-Center Control Panel

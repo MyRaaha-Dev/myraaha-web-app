@@ -171,7 +171,7 @@ const MyRaahaCareers = () => {
               </div>
             </div>
             <div className="role-split-image">
-              <img src="/myraaha_hero_v2_1778819576959.png" alt="Working at MyRaaha" />
+              <img src="/myraaha_hero_v2_1778819576959.png" alt="Working at myRaaha" />
             </div>
           </div>
         </div>
@@ -183,12 +183,12 @@ const MyRaahaCareers = () => {
           <div className="section-header-centered">
             <span className="section-badge">Join the mission</span>
             <h2 className="section-title">Choose your <span>path</span></h2>
-            <p className="section-subtitle">Whether you're looking for a full-time role or a flexible contribution, there's a place for you at MyRaaha.</p>
+            <p className="section-subtitle">Whether you're looking for a full-time role or a flexible contribution, there's a place for you at myRaaha.</p>
           </div>
 
           <div className="join-paths-grid">
             {[
-              { title: 'Core <span>team</span>', icon: <Users />, path: '/careers/core-team', desc: 'Drive the long-term vision and build the foundation of MyRaaha.' },
+              { title: 'Core <span>team</span>', icon: <Users />, path: '/careers/core-team', desc: 'Drive the long-term vision and build the foundation of myRaaha.' },
               { title: '<span>Intern</span>', icon: <GraduationCap />, path: '/careers/intern', desc: 'Launch your career with hands-on experience in a fast-paced startup.' },
               { title: '<span>Volunteer</span>', icon: <Smile />, path: '/careers/volunteer', desc: 'Dedicate your time to help bridge the gap for rural and underserved students.' },
               { title: '<span>Facilitator</span>', icon: <Handshake />, path: '/careers/facilitator', desc: 'Guide and mentor the next generation of innovators and entrepreneurs.' }
@@ -211,7 +211,7 @@ const MyRaahaCareers = () => {
       <section className="about-section team-culture">
         <div className="culture-header">
           <span className="culture-badge">Our Culture</span>
-          <h2 className="culture-title">The MyRaaha <span>Way</span></h2>
+          <h2 className="culture-title">The myRaaha <span>Way</span></h2>
           <p className="culture-subtitle">We are building an ecosystem based on radical autonomy, unshakeable conviction, and a quiet, structural confidence.</p>
         </div>
 
@@ -260,15 +260,15 @@ const MyRaahaCareers = () => {
         </div>
       </section>
 
-      {/* Life at MyRaaha */}
+      {/* Life at myRaaha */}
       <section className="life-at-myraaha">
         <div className="life-container">
           <div className="life-image">
-            <img src="/myraaha_service_builder_v2_1778819634075.png" alt="Life at MyRaaha" />
+            <img src="/myraaha_service_builder_v2_1778819634075.png" alt="Life at myRaaha" />
           </div>
           <div className="life-content">
             <div className="life-chapter life-intro">
-              <span className="section-badge" style={{ color: '#ffffff' }}>Life at MyRaaha</span>
+              <span className="section-badge" style={{ color: '#ffffff' }}>Life at myRaaha</span>
               <h2 className="section-title">Where work meets <span style={{ color: '#ffffff' }}>purpose</span></h2>
             </div>
             
@@ -468,7 +468,7 @@ const MyRaahaCareers = () => {
               <div className="success-message">
                 <div className="success-icon"><CheckCircle /></div>
                 <h2>Application <span>submitted!</span></h2>
-                <p>Thank you for applying to be a part of MyRaaha. Our team will review your application and get back to you soon.</p>
+                <p>Thank you for applying to be a part of myRaaha. Our team will review your application and get back to you soon.</p>
               </div>
             ) : (
               <form className="apply-form" onSubmit={handleApplySubmit}>
@@ -500,7 +500,7 @@ const MyRaahaCareers = () => {
                     </div>
                   </div>
                   <div className="form-group full-width">
-                    <label>Why MyRaaha?</label>
+                    <label>Why myRaaha?</label>
                     <textarea rows={4} placeholder="Tell us what motivates you..."></textarea>
                   </div>
                 </div>

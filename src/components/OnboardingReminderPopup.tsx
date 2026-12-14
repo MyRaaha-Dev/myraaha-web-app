@@ -40,7 +40,7 @@ const onboardingSteps: SkippedStep[] = [
   {
     key: "consent",
     title: "Privacy preferences",
-    description: "Control how MyRaaha uses your data for personalization and mentor matching.",
+    description: "Control how myRaaha uses your data for personalization and mentor matching.",
     icon: Shield,
     color: "text-primary",
     bgColor: "bg-primary/10",

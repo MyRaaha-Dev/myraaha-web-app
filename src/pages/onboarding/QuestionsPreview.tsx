@@ -20,6 +20,45 @@ const SECTIONS_CONFIG: SectionData[] = [
   { id: 3, title: "MODULE 3 OF 3", subtitle: "EVERYTHING ELSE", questionsCount: 4, keyPrefix: "everything-q" },
 ];
 
+const getActiveModuleFromData = (
+  dbStatus: string | undefined,
+  subjectsData: any[],
+  locationState: any
+) => {
+  // 1. Check location state first (real-time flow check)
+  const fromPath = locationState?.from;
+  const sectionName = locationState?.sectionName;
+
+  if (fromPath === "/onboarding/demographics" || fromPath === "/onboarding/user-type") {
+    return 1;
+  }
+  if (fromPath === "/onboarding/education") {
+    const mod2Steps = ["status", "stream", "subjects", "missed-subjects", "favorite-subjects"];
+    if (mod2Steps.includes(sectionName)) {
+      return 2;
+    }
+    return 3;
+  }
+  if (fromPath === "/onboarding/consent") {
+    return 3;
+  }
+
+  // 2. Database state fallback
+  if (!dbStatus || dbStatus === "welcome" || dbStatus === "user_type" || dbStatus === "journey_discovery") {
+    return 1;
+  }
+  if (dbStatus === "educational_status") {
+    if (subjectsData && subjectsData.length > 0) {
+      return 3;
+    }
+    return 2;
+  }
+  if (dbStatus === "consent" || dbStatus === "complete") {
+    return 3;
+  }
+  return 1;
+};
+
 export default function QuestionsPreview() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -80,10 +119,11 @@ export default function QuestionsPreview() {
         if (expRes.data) setExps(expRes.data);
 
         const dbStatus = profileRes?.data?.onboarding_status as string | undefined;
+        const activeModule = getActiveModuleFromData(dbStatus, subjRes.data, location.state);
         setExpandedSections({
-          1: dbStatus !== "educational_status" && dbStatus !== "consent",
-          2: dbStatus === "educational_status",
-          3: dbStatus === "consent",
+          1: activeModule === 1,
+          2: activeModule === 2,
+          3: activeModule === 3,
         });
 
         if (marksRes?.data?.length) {
@@ -193,11 +233,15 @@ export default function QuestionsPreview() {
     }
   };
 
+  const getActiveModule = () => {
+    return getActiveModuleFromData(profile?.onboarding_status, subjects, location.state);
+  };
+
   // Determine button target dynamically
   const getNextStep = () => {
-    // Check which sections are open and return the next logical action
-    if (expandedSections[1]) return { label: "MOVE ONTO MODULE 2", id: 2 };
-    if (expandedSections[2]) return { label: "MOVE ONTO MODULE 3", id: 3 };
+    const activeModule = getActiveModule();
+    if (activeModule === 1) return { label: "MOVE ONTO MODULE 2", id: 2 };
+    if (activeModule === 2) return { label: "MOVE ONTO MODULE 3", id: 3 };
     return { label: "CONTINUE TO CONSENT", id: 4 };
   };
 

@@ -1,4 +1,4 @@
--- MyRaaha Supabase Database and Storage Schema Setup Script
+-- myRaaha Supabase Database and Storage Schema Setup Script
 -- Paste this script into the Supabase SQL Editor (https://supabase.com) and click "Run".
 
 -- ==========================================
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS public.contact_submissions (
     created_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
 
--- C. Insights Submissions (Write for MyRaaha) Table
+-- C. Insights Submissions (Write for myRaaha) Table
 CREATE TABLE IF NOT EXISTS public.insights_submissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title TEXT NOT NULL,

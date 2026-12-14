@@ -86,7 +86,7 @@ export function exportResumePdf(data: ResumeData) {
   doc.text(data.fullName || "My Living Resume", margin, y);
   y += 26;
   if (data.email) muted(data.email);
-  if (data.publicUid) muted(`MyRaaha ID: ${data.publicUid}`);
+  if (data.publicUid) muted(`myRaaha ID: ${data.publicUid}`);
   muted(`Generated ${new Date().toLocaleDateString()}`);
   y += 6;
 
@@ -170,13 +170,13 @@ export function exportResumePdf(data: ResumeData) {
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
     doc.text(
-      `MyRaaha · Living Resume · Page ${i} of ${total}`,
+      `myRaaha · Living Resume · Page ${i} of ${total}`,
       pageW / 2,
       pageH - 20,
       { align: "center" }
     );
   }
 
-  const safeName = (data.fullName || "MyRaaha-Resume").replace(/[^a-z0-9]+/gi, "-");
+  const safeName = (data.fullName || "myRaaha-Resume").replace(/[^a-z0-9]+/gi, "-");
   doc.save(`${safeName}-Living-Resume.pdf`);
 }

@@ -69,7 +69,7 @@ const teamMembers: Record<string, TeamMember[]> = {
       role: 'Fintech expert',
       bio: 'IIT alumni | Specialist in building sustainable, revenue-first models.',
       image: '/images/team/rishi.jpg',
-      journey: 'Rishi brings deep fintech expertise to build self-sustaining, revenue-first models for social impact. He ensures that MyRaaha reaches rural India without being beholden to donation cycles.',
+      journey: 'Rishi brings deep fintech expertise to build self-sustaining, revenue-first models for social impact. He ensures that myRaaha reaches rural India without being beholden to donation cycles.',
       qualifications: ['IIT alumni', 'MBA in finance', 'Certified financial analyst'],
       plusPoints: ['Revenue strategist', 'Economic modeler', 'Impact investor'],
       socials: { linkedin: '#', mail: 'contact@myraaha.org' }
@@ -97,25 +97,63 @@ const teamMembers: Record<string, TeamMember[]> = {
       socials: { linkedin: '#', mail: 'contact@myraaha.org' }
     },
     {
-      name: 'Popy Das',
-      role: 'Business operations',
-      bio: 'Operational lead scaling MyRaaha to tier 3 and 4 cities.',
-      image: '/images/team/popy.jpeg',
-      journey: 'Popy manages the end-to-end business operations, scaling MyRaaha\'s reach to tier 3 and 4 cities. She ensures that our navigation system is accessible to everyone, everywhere.',
-      qualifications: ['MBA in operations management', 'Six sigma green belt', 'Expert in logistics'],
-      plusPoints: ['Operational excellence', 'Scaling specialist', 'Process optimizer'],
+      name: 'Simran Sodhi',
+      role: 'Trainee UI/UX Designer',
+      bio: 'UI/UX designer crafting intuitive digital experiences for myRaaha.',
+      image: '/images/team/simran.jpeg',
+      journey: 'Simran focuses on user research, wireframing, and visual design to create user-centered interface experiences.',
+      qualifications: ['UI/UX design certification', 'Visual design specialist'],
+      plusPoints: ['User research', 'Prototyping', 'Design systems'],
       socials: { linkedin: '#', mail: 'contact@myraaha.org' }
-    }
-  ],
-  'Domain specialists': [
+    },
     {
-      name: 'Jovina M',
-      role: 'HR expert',
-      bio: 'Human resources lead nurturing our growing network of innovators.',
-      image: '/images/team/jovina.jpeg',
-      journey: 'Jovina builds and nurtures the growing team of innovators and volunteers that power the MyRaaha mission. She focuses on building a culture of radical autonomy and inclusion.',
-      qualifications: ['Masters in human resources', 'Certified HR professional', 'B.Sc in psychology'],
-      plusPoints: ['Culture builder', 'Talent acquisition', 'Employee well-being'],
+      name: 'Tanmayi Pathrikar',
+      role: 'Team Member',
+      bio: 'Team member contributing to design and product initiatives at myRaaha.',
+      image: '/images/team/tanmayi.jpeg',
+      journey: 'Tanmayi contributes to user experience design, product research, and design systems.',
+      qualifications: ['UI/UX design', 'Product research'],
+      plusPoints: ['User research', 'Visual design', 'Team collaboration'],
+      socials: { linkedin: '#', mail: 'contact@myraaha.org' }
+    },
+    {
+      name: 'Urmi Sawant',
+      role: 'Design Researcher',
+      bio: 'Design researcher driving user insights and human-centered design for myRaaha.',
+      image: '/images/team/urmi.jpeg',
+      journey: 'Urmi conducts in-depth qualitative and quantitative design research to uncover key user needs and inform platform experience.',
+      qualifications: ['Design research specialist', 'Human-centered design practitioner'],
+      plusPoints: ['User research', 'Qualitative analysis', 'Behavioral mapping'],
+      socials: { linkedin: '#', mail: 'contact@myraaha.org' }
+    },
+    {
+      name: 'Jhanvi Mattil',
+      role: 'Team Member',
+      bio: 'Team member contributing to research, design, and development at myRaaha.',
+      image: '/images/team/jhanvi.jpeg',
+      journey: 'Jhanvi contributes to core initiatives across user research, product exploration, and team operations.',
+      qualifications: ['Product exploration', 'Design & research'],
+      plusPoints: ['User research', 'Team collaboration', 'Innovation'],
+      socials: { linkedin: '#', mail: 'contact@myraaha.org' }
+    },
+    {
+      name: 'Ambuj Rai',
+      role: 'Team Member',
+      bio: 'Team member contributing to technology development and operations at myRaaha.',
+      image: '/images/team/ambuj.jpeg',
+      journey: 'Ambuj contributes to building and scaling platform capabilities for myRaaha.',
+      qualifications: ['Engineering & Operations', 'System design'],
+      plusPoints: ['Technology development', 'Team collaboration', 'Innovation'],
+      socials: { linkedin: '#', mail: 'contact@myraaha.org' }
+    },
+    {
+      name: 'Gaurang Patil',
+      role: 'Team Member',
+      bio: 'Team member contributing to technology and platform initiatives at myRaaha.',
+      image: '/images/team/gaurang.jpeg',
+      journey: 'Gaurang contributes to core technology infrastructure and platform features for myRaaha.',
+      qualifications: ['Software engineering', 'Platform development'],
+      plusPoints: ['Technology development', 'Team collaboration', 'Problem solving'],
       socials: { linkedin: '#', mail: 'contact@myraaha.org' }
     }
   ]
@@ -140,7 +178,7 @@ const MyRaahaAbout = () => {
         }
         subtitle={
           <>
-            MyRaaha is a tech-first, emotionally intelligent navigation system that delivers scalable <br /> 
+            myRaaha is a tech-first, emotionally intelligent navigation system that delivers scalable <br /> 
             career decision and entrepreneurship guidance through data driven insights at every stage.
           </>
         }
@@ -158,7 +196,7 @@ const MyRaahaAbout = () => {
             <span className="section-badge-white">Our motivation</span>
             <h2 className="motivation-hero-title">The world of work is <span>transforming</span></h2>
             <p className="motivation-hero-lead">
-              After extensive research, we found that newer economies and domains remain largely unexplored, creating a gap that MyRaaha is uniquely designed to fill.
+              After extensive research, we found that newer economies and domains remain largely unexplored, creating a gap that myRaaha is uniquely designed to fill.
             </p>
           </div>
         </div>
@@ -508,7 +546,7 @@ const MyRaahaAbout = () => {
               <span className="timeline-date">August – September 2025</span>
               <h3>Architecture of <span>understanding</span></h3>
               <p>
-                Before any code was written, they mapped the problem with clinical obsession. They arrived at a core insight: this is not a talent gap—it is an infrastructure gap. The philosophical shape of MyRaaha formed here: non-profit by intent, revenue-first by design.
+                Before any code was written, they mapped the problem with clinical obsession. They arrived at a core insight: this is not a talent gap—it is an infrastructure gap. The philosophical shape of myRaaha formed here: non-profit by intent, revenue-first by design.
               </p>
             </div>
           </div>
@@ -536,7 +574,7 @@ const MyRaahaAbout = () => {
               <span className="timeline-date">December 2025 – January 2026</span>
               <h3>Building what didn't <span>exist</span></h3>
               <p>
-                MyRaaha was creating an entirely new category. The 3A Intelligence Engine, The Living Resume™, and The SelfGraph™ took shape. ShuttlEx took shape here—not a quiz, but a living, breathing journey that evolved with every choice.
+                myRaaha was creating an entirely new category. The 3A Intelligence Engine, The Living Resume™, and The SelfGraph™ took shape. ShuttlEx took shape here—not a quiz, but a living, breathing journey that evolved with every choice.
               </p>
             </div>
           </div>
@@ -557,14 +595,14 @@ const MyRaahaAbout = () => {
 
           <div className="timeline-item">
             <div className="timeline-image">
-              <img src="/myraaha_platform_map_v2_1778819717803.png" alt="MyRaaha is born." />
+              <img src="/myraaha_platform_map_v2_1778819717803.png" alt="myRaaha is born." />
             </div>
             <div className="timeline-dot"><span>06</span></div>
             <div className="timeline-content">
               <span className="timeline-date">April 2026 -May 2026</span>
-              <h3>MyRaaha is <span>born</span>.</h3>
+              <h3>myRaaha is <span>born</span>.</h3>
               <p>
-                Eleven months after the first phone call, MyRaaha is born. A product designed not to inspire, but to navigate—with the kind of quiet, structural confidence that comes from building something you believe in completely.
+                Eleven months after the first phone call, myRaaha is born. A product designed not to inspire, but to navigate—with the kind of quiet, structural confidence that comes from building something you believe in completely.
               </p>
             </div>
           </div>

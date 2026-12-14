@@ -1,5 +1,5 @@
 # CareerMap / CareerScape — Complete Master Vision Document
-## MyRaaha Career Exploration Module: The Google Maps for Careers
+## myRaaha Career Exploration Module: The Google Maps for Careers
 
 **The Complete Record: Every Idea, Every Feature, Every Flowchart, Every Journey**
 
@@ -40,7 +40,7 @@ Feature comparison tables, competitive moat analysis, success metrics, rollout s
 
 ## Executive Summary: The Naming Decision
 
-This document presents the complete vision for MyRaaha's career exploration module through two naming lenses: **CareerMap** and **CareerScape**. Both names capture the "Google Maps for careers" metaphor, each with distinct strengths:
+This document presents the complete vision for myRaaha's career exploration module through two naming lenses: **CareerMap** and **CareerScape**. Both names capture the "Google Maps for careers" metaphor, each with distinct strengths:
 
 ### **CareerMap**
 Simple, precise, self-explaining, and permanently anchored to the metaphor. When you open Google Maps, you don't need it explained. You just know what it does. CareerMap should feel exactly the same way — every 10th-standard student in Nagpur and every burnt-out software engineer in Bengaluru should open it and immediately understand: *this is the map of my career life.*
@@ -435,7 +435,7 @@ CAREER EXPLORATION MODULE (CareerMap / CareerScape)
 │   │   ├── "High-Impact Low-Stress"
 │   │   ├── "Tier 4 Accessible"
 │   │   ├── "No-Degree Paths"
-│   │   └── [Curated by MyRaaha team]
+│   │   └── [Curated by myRaaha team]
 │   │
 │   ├── Notes & Reflections
 │   │   ├── Add personal notes per saved role
@@ -911,7 +911,7 @@ At **any** node above, user can branch into entrepreneurship:
 
 ## Part 5: How Every App Module Connects Into the Career Exploration System
 
-This module is not standalone. It is the connective tissue of MyRaaha — every module is a neighborhood on the map, and this is the map itself.
+This module is not standalone. It is the connective tissue of myRaaha — every module is a neighborhood on the map, and this is the map itself.
 
 ### **Integration Map**
 
@@ -1047,7 +1047,7 @@ When a user searches "I don't know what to do":
 
 ## Part 7: The Complete Written Vision (Plain Language)
 
-**Here is what you've built, explained to someone who has never heard of MyRaaha.**
+**Here is what you've built, explained to someone who has never heard of myRaaha.**
 
 ---
 
@@ -1234,7 +1234,7 @@ At key moments in your journey — when you clear a gate, when you hit a gap you
 
 The matching is not random. It uses your KSAO profile, your career stage, your location, and your specific gaps to find the right person. 
 
-MyRaaha's vision of mentorship is not transactional. It is **meaningful, matched, and timed precisely** to when it matters most.
+myRaaha's vision of mentorship is not transactional. It is **meaningful, matched, and timed precisely** to when it matters most.
 
 ### **The Living Resume**
 
@@ -1368,7 +1368,7 @@ Just like Saved Places in Google Maps.
 - "Roles to Explore Later"
 - "Careers My Friends Are In"
 
-**Pre-Made Collections** (curated by MyRaaha):
+**Pre-Made Collections** (curated by myRaaha):
 - "Careers for Introverts"
 - "High-Impact Low-Stress"
 - "Tier 4 Accessible"
@@ -1845,7 +1845,7 @@ This document contains all flowcharts, flow diagrams, system architecture diagra
 11. **Live Hiring Pulse Data Flow** — Real-Time Market Intelligence
 12. **Mentor Matching Algorithm** — Trigger Points & Matching Logic
 13. **SelfGraph Evolution Tracking** — KSAO Vector Over Time
-14. **Module Integration Map** — How All 7 MyRaaha Modules Connect
+14. **Module Integration Map** — How All 7 myRaaha Modules Connect
 15. **Decision Trees** — User Choice Points Throughout Journey
 16. **Data Flow Diagrams** — Information Architecture
 17. **State Machines** — User Session States
@@ -3939,7 +3939,7 @@ Let me create one more comprehensive file with the remaining critical flowcharts
 │  │     Shared your path with others                             │      │
 │  │                                                               │      │
 │  │ 🌟 Referral Champion                                         │      │
-│  │     Referred 5 friends to MyRaaha                            │      │
+│  │     Referred 5 friends to myRaaha                            │      │
 │  │                                                               │      │
 │  │ 🎤 Reality Check Star                                        │      │
 │  │     Your Reality Check video viewed 100+ times               │      │
@@ -4261,7 +4261,7 @@ I've created comprehensive flowcharts covering all major systems. Let me present
 | Helpful/Not helpful buttons | Helpful/Not helpful + "This matched my experience" |
 | Photos attached to reviews | **Day-in-life clips** attached to Reality Checks |
 | "Verified visit" badge | **"Verified Professional"** badge (LinkedIn integration) |
-| Google Local Guide level shown | **MyRaaha Pioneer level** shown (gamification) |
+| Google Local Guide level shown | **myRaaha Pioneer level** shown (gamification) |
 
 ---
 
@@ -5428,7 +5428,7 @@ Preview shows:
 ├─ Match score: "78% matched to this"
 ├─ Salary range: ₹12-25 LPA
 ├─ Quick summary
-├─ "Explore this career on MyRaaha"
+├─ "Explore this career on myRaaha"
 └─ [Open in App] button
 ```
 
@@ -5608,7 +5608,7 @@ Skills required: [Add KSAO dimensions]
 Education: "No formal degree required"
 Companies hiring: [List]
 
-Submit → MyRaaha team reviews → Publishes
+Submit → myRaaha team reviews → Publishes
 You earn: +200 XP for adding valuable career
 ```
 
@@ -6226,7 +6226,7 @@ Negotiation Strategy:
 ```
 📋 CURATED CAREER LISTS
 
-By MyRaaha Career Experts:
+By myRaaha Career Experts:
 
 "Best First PM Roles in 2027"
 ├─ By: Career Expert Rohan M.
@@ -6582,7 +6582,7 @@ Route 3: Self-taught → Freelance PM
 ```
 Hands-free exploration:
 
-"Hey MyRaaha, explore Product Manager"
+"Hey myRaaha, explore Product Manager"
 → Opens RoleView, reads summary aloud
 
 "Show me similar careers"
@@ -6983,7 +6983,7 @@ Share → Embed Career Map
 Use case:
 ├─ School career counselor embeds on website
 ├─ Students explore without signing up
-└─ Click "Plan Path" → Redirects to MyRaaha
+└─ Click "Plan Path" → Redirects to myRaaha
 ```
 
 **Print Career Roadmap:**
@@ -7034,7 +7034,7 @@ Select → Push notification on phone:
 
 📱 Notification appears:
 "Continue exploring Product Manager
- [Tap to open in MyRaaha app]"
+ [Tap to open in myRaaha app]"
 
 Seamless handoff: Opens exactly where you left off
 ```

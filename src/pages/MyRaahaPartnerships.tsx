@@ -33,7 +33,7 @@ const MyRaahaPartnerships = () => {
             We <span>Build</span> With Them.
           </h1>
           <p className="hero-subtitle-v2">
-            MyRaaha exists because the system failed students. We're not here to replace what institutions do — we're here to give them the infrastructure they never had. A partnership with MyRaaha means your students stop guessing and start navigating. From day one.
+            myRaaha exists because the system failed students. We're not here to replace what institutions do — we're here to give them the infrastructure they never had. A partnership with myRaaha means your students stop guessing and start navigating. From day one.
           </p>
           <div className="hero-btns-v2">
             <button className="btn-primary-v2" onClick={() => window.location.href = '/contact'}>

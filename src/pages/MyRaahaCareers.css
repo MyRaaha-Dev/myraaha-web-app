@@ -156,7 +156,7 @@
   color: var(--myraaha-blue);
 }
 
-/* Life at MyRaaha - Immersive Banner */
+/* Life at myRaaha - Immersive Banner */
 .life-at-myraaha {
   padding: var(--section-spacing) 5rem;
 }
@@ -844,7 +844,7 @@
     border-radius: 12px;
   }
 
-  /* Life at MyRaaha - Mobile Story Redesign */
+  /* Life at myRaaha - Mobile Story Redesign */
   .life-container {
     flex-direction: column !important;
     background: transparent !important;
@@ -1182,7 +1182,7 @@
   }
 }
 
-/* Life at MyRaaha "Purpose" Span Override */
+/* Life at myRaaha "Purpose" Span Override */
 .life-content h2 span {
   color: #ffffff !important;
 }

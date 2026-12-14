@@ -2,9 +2,9 @@ Let me read the full document first.Full document read. Here it is in 5 minutes.
 
 ---
 
-## MyRaaha Career GPS — The Whole Thing, Simply
+## myRaaha Career GPS — The Whole Thing, Simply
 
-**The one-line version:** MyRaaha is Google Maps for careers. You tell it where you are. It shows you where you can go. And it draws the route.
+**The one-line version:** myRaaha is Google Maps for careers. You tell it where you are. It shows you where you can go. And it draws the route.
 
 ---
 
@@ -80,7 +80,7 @@ First two weeks: define the full signal dictionary (every assessment answer mapp
 
 ---
 
-**The one-sentence summary of why this matters:** Right now a 17-year-old in Tier 2 India knows four careers. MyRaaha shows them 18,034 — and tells them, with data, which ones are actually for them.
+**The one-sentence summary of why this matters:** Right now a 17-year-old in Tier 2 India knows four careers. myRaaha shows them 18,034 — and tells them, with data, which ones are actually for them.
 
 ---
 

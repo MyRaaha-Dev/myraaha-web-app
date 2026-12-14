@@ -131,7 +131,7 @@ INSERT INTO public.reward_milestones (milestone_key, test_type, milestone_percen
   ('entrep_onboard_25', 'entrep_onboarding',25,  'Founder Spark',           'Your founder profile is taking shape. Unlocked Startup Sparks.',         '✨', 'startup_sparks_access',     'feature_access', NULL, NULL, true),
   ('entrep_onboard_50', 'entrep_onboarding',50,  'Builder Mode',            'Halfway there! Unlocked MVP Builder.',                                   '🔧', 'mvp_builder_access',        'feature_access', NULL, NULL, true),
   ('entrep_onboard_75', 'entrep_onboarding',75,  'Founder Ready',           'Almost done. Unlocked Founder Communities.',                             '🚀', 'startup_communities_access','feature_access', NULL, NULL, true),
-  ('entrep_onboard_100','entrep_onboarding',100, 'Founder Unlocked',        'You are a MyRaaha Founder! Unlocked AI Entrepreneurship Coach.',         '👑', 'ai_entrep_coach_unlocked',  'feature_access', NULL, NULL, true)
+  ('entrep_onboard_100','entrep_onboarding',100, 'Founder Unlocked',        'You are a myRaaha Founder! Unlocked AI Entrepreneurship Coach.',         '👑', 'ai_entrep_coach_unlocked',  'feature_access', NULL, NULL, true)
 ON CONFLICT (milestone_key) DO UPDATE
   SET title = EXCLUDED.title,
       description = EXCLUDED.description,

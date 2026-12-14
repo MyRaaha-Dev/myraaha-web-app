@@ -41,7 +41,7 @@ export const safeLocal = {
   },
 };
 
-/** Wipe every MyRaaha-owned key + tell the SW to clear its caches. */
+/** Wipe every myRaaha-owned key + tell the SW to clear its caches. */
 export function purgeOnLogout(): void {
   try {
     Object.keys(localStorage)

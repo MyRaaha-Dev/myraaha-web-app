@@ -65,7 +65,7 @@ const Welcome = () => {
               className="space-y-3 md:space-y-4"
             >
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-poppins font-bold tracking-tight text-white leading-tight">
-                Welcome to MyRaaha!
+                Welcome to myRaaha!
               </h1>
               <p className="text-white/80 text-sm sm:text-base md:text-lg leading-relaxed font-poppins max-w-xl">
                 Congratulations{profile?.full_name ? ` ${profile.full_name}` : ""} on completing your registration! Continue your journey and help us understand you. Here’s what we have to offer:

@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
               {
                 role: "system",
                 content:
-                  "You are MyRaaha's Gen-Z career guide. Write ONE short, warm, jargon-free sentence (max 25 words) explaining why these picks fit the user. No emojis except one at the end.",
+                  "You are myRaaha's Gen-Z career guide. Write ONE short, warm, jargon-free sentence (max 25 words) explaining why these picks fit the user. No emojis except one at the end.",
               },
               {
                 role: "user",

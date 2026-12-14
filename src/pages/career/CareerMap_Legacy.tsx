@@ -1950,7 +1950,7 @@ export default function CareerMap() {
                         >
                           ➕ Add a Missing Career
                         </Button>
-                        <span className="text-[10px] text-muted-foreground block">MyRaaha CareerScape v2.1</span>
+                        <span className="text-[10px] text-muted-foreground block">myRaaha CareerScape v2.1</span>
                       </div>
                     </div>
                   )}
@@ -8611,7 +8611,7 @@ export default function CareerMap() {
               { label: "Full", desc: "640×480", w: 640, h: 480 }
             ];
             const sz = EMBED_SIZES[embedSizeIndex] ?? EMBED_SIZES[1];
-            const iframeCode = `<iframe\n  src="${embedUrl}"\n  width="${sz.w}"\n  height="${sz.h}"\n  frameborder="0"\n  style="border-radius:16px;border:1px solid #e2e8f0;"\n  title="${embedRole?.name || "Career"} — MyRaaha CareerMap"\n  allow="clipboard-write"\n></iframe>`;
+            const iframeCode = `<iframe\n  src="${embedUrl}"\n  width="${sz.w}"\n  height="${sz.h}"\n  frameborder="0"\n  style="border-radius:16px;border:1px solid #e2e8f0;"\n  title="${embedRole?.name || "Career"} — myRaaha CareerMap"\n  allow="clipboard-write"\n></iframe>`;
             return (
             <div className="absolute inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center pointer-events-auto p-4">
               <div className="bg-background border border-border w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 text-xs animate-in zoom-in-95 duration-200">
@@ -8678,7 +8678,7 @@ export default function CareerMap() {
                     </Button>
                   </div>
                   <p className="text-[9px] text-muted-foreground text-center">
-                    Paste this code into any website or blog. The widget loads live career data from MyRaaha.
+                    Paste this code into any website or blog. The widget loads live career data from myRaaha.
                   </p>
                 </div>
               </div>

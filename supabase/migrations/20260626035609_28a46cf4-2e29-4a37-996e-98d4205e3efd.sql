@@ -18,7 +18,7 @@ DECLARE
     "demographics_complete":   {"percent": 25, "title": "Profile Pioneer",   "description": "You shared your demographics — your journey begins."},
     "intent_complete":         {"percent": 50, "title": "Path Seeker",       "description": "You picked your intent. We are listening."},
     "interests_complete":      {"percent": 75, "title": "Curiosity Spark",   "description": "Your interests are unlocked."},
-    "onboarding_complete":     {"percent": 100,"title": "Welcome Aboard",    "description": "You finished onboarding. Welcome to MyRaaha."}
+    "onboarding_complete":     {"percent": 100,"title": "Welcome Aboard",    "description": "You finished onboarding. Welcome to myRaaha."}
   }'::jsonb;
   meta jsonb;
 BEGIN

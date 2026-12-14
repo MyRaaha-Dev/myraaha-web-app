@@ -62,7 +62,7 @@ New table `public.user_activity_state`:
 ## Technical notes / file list
 
 - `src/index.css` (navbar-spacer + landing hero guard)
-- `src/pages/MyRaahaLanding.css` (hero guard for ≤768px)
+- `src/pages/myRaahaLanding.css` (hero guard for ≤768px)
 - `src/pages/career/CuriosityCompass.tsx` (remove moved tabs)
 - `src/pages/career/CareerNavigator.tsx` (add moved tabs)
 - `src/components/career/{InsightsView,BehaviorPanel,DomainsPanel,QuestsPanel}.tsx` (relocated)

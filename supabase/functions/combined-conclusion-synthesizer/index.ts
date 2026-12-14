@@ -56,7 +56,7 @@ serve(async (req) => {
     const journey = (profile as any)?.journey_responses || {};
 
     // ---------- Build prompt for Gemini ----------
-    const systemPrompt = `You are MyRaaha's identity synthesizer. Take a user's onboarding data plus three completed assessments (Discovery, Psychometric, Interests) and produce a single Combined Conclusion as strict JSON.
+    const systemPrompt = `You are myRaaha's identity synthesizer. Take a user's onboarding data plus three completed assessments (Discovery, Psychometric, Interests) and produce a single Combined Conclusion as strict JSON.
 
 The voice is warm, direct, jargon-free, slightly Gen Z (no slang dump). The audience is age 13+, including Tier 3/4 rural India — keep language accessible.
 

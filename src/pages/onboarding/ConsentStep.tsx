@@ -4,12 +4,13 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ArrowLeft, Users, Eye, Lock, Check } from "lucide-react";
+import { ArrowRight, ArrowLeft, Users, Eye, Lock, Check, ChevronLeft } from "lucide-react";
 import OnboardingProgressBar from "@/components/onboarding/OnboardingProgressBar";
 import OnboardingRewardBanner from "@/components/onboarding/OnboardingRewardBanner";
 import { ONBOARDING_REWARDS } from "@/components/onboarding/OnboardingRewardBanner";
 import OnboardingRewardCelebration from "@/components/onboarding/OnboardingRewardCelebration";
 import UIDRevealCard from "@/components/onboarding/UIDRevealCard";
+import { toast } from "sonner";
 
 const ConsentStep = () => {
   const { user, profile, updateProfile, refreshProfile } = useAuth();
@@ -20,12 +21,80 @@ const ConsentStep = () => {
   const [generatedUid, setGeneratedUid] = useState(profile?.public_uid || "");
   const [submitting, setSubmitting] = useState(false);
 
+  const [markedKeys, setMarkedKeys] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (!user || user.id === "00000000-0000-0000-0000-000000000000") return;
+    (async () => {
+      try {
+        const { data } = await (supabase as any)
+          .from("user_onboarding_review_marks")
+          .select("question_key")
+          .eq("user_id", user.id);
+        if (data?.length) {
+          const dbKeys = data.map((r: any) => r.question_key);
+          const localKeys = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+          const merged = Array.from(new Set([...localKeys, ...dbKeys]));
+          setMarkedKeys(merged);
+          localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(merged));
+        }
+      } catch (e) {
+        console.error("Failed to sync review marks from DB", e);
+      }
+    })();
+  }, [user?.id]);
+
+  const handleMarkForReview = async () => {
+    const key = "consent";
+    const marked = JSON.parse(localStorage.getItem("myraaha_onboarding_marked") || "[]");
+    let nextMarked;
+    const isAlreadyMarked = marked.includes(key);
+    if (isAlreadyMarked) {
+      nextMarked = marked.filter((k: string) => k !== key);
+      toast.success("Unmarked from review");
+    } else {
+      nextMarked = [...marked, key];
+      toast.success("Marked for review");
+    }
+    localStorage.setItem("myraaha_onboarding_marked", JSON.stringify(nextMarked));
+    setMarkedKeys(nextMarked);
+
+    if (user && user.id !== "00000000-0000-0000-0000-000000000000") {
+      try {
+        if (isAlreadyMarked) {
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .delete()
+            .eq("user_id", user.id)
+            .eq("question_key", key);
+        } else {
+          await (supabase as any)
+            .from("user_onboarding_review_marks")
+            .upsert({
+              user_id: user.id,
+              question_key: key,
+              section_id: 3,
+              question_number: 5,
+            }, { onConflict: "user_id,question_key" });
+        }
+      } catch (err) {
+        console.error("Failed to persist review mark", err);
+      }
+    }
+  };
+
   const createWelcomeNotifications = async () => {
     if (!user) return;
     const notifications = [
       {
         user_id: user.id,
-        title: "Welcome to MyRaaha! 🎉",
+        title: "Welcome to myRaaha! 🎉",
         message: "Your journey starts now. Begin with the Curiosity Compass to discover your path.",
         notification_type: "welcome",
         action_url: "/dashboard/curiosity-compass",
@@ -88,9 +157,7 @@ const ConsentStep = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col overflow-hidden">
-      <OnboardingProgressBar progress={90} />
-      <OnboardingRewardBanner currentProgress={90} showCelebration={!showUID} />
+    <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto w-full">
       {showUID && profile && (
         <UIDRevealCard
           fullName={profile.full_name || "Explorer"}
@@ -100,12 +167,29 @@ const ConsentStep = () => {
           onBack={() => setShowUID(false)}
         />
       )}
-      <div className="flex-1 onboarding-scroll-safe onboarding-page-inner flex flex-col items-center justify-center p-6 py-4 pb-6">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-xl w-full space-y-4 my-auto"
-        >
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="max-w-xl w-full space-y-4 my-auto"
+      >
+          {/* Top navigation */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={() => navigate("/onboarding/preview")}
+              className="p-2 text-foreground hover:bg-muted/80 rounded-full transition-colors flex items-center justify-center"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={24} className="text-gray-800" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/onboarding/preview", { state: { from: "/onboarding/consent" } })}
+              className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-500 font-bold text-xs rounded-full uppercase tracking-wider transition-colors select-none"
+            >
+              PREVIEW
+            </button>
+          </div>
           <div className="text-center space-y-2">
             <p className="progress-step-label text-primary uppercase tracking-wider">Almost There!</p>
             <h1 className="onboarding-step-heading text-primary">Your Privacy Matters</h1>
@@ -113,6 +197,8 @@ const ConsentStep = () => {
               Your journey is personal. You control what you share and who sees your progress.
             </p>
           </div>
+
+          <OnboardingRewardBanner currentProgress={90} showCelebration={!showUID} />
 
           <div className="space-y-4">
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
@@ -122,7 +208,7 @@ const ConsentStep = () => {
                 <div className="flex-1">
                   <h3 className="choice-card-title text-foreground font-semibold">Personalized Experience</h3>
                   <p className="choice-card-desc text-muted-foreground mt-1 text-sm">
-                    Allow MyRaaha to use your interests, skills, and goals to provide personalized recommendations, AI insights, and tailored content.
+                    Allow myRaaha to use your interests, skills, and goals to provide personalized recommendations, AI insights, and tailored content.
                   </p>
                   <button onClick={() => setConsentData(!consentData)}
                     className={`mt-3.5 flex items-center gap-2.5 px-5 py-2.5 rounded-full font-body text-sm font-semibold transition-all border shadow-sm ${
@@ -201,17 +287,24 @@ const ConsentStep = () => {
             </motion.div>
           </div>
 
-          <div className="flex justify-between items-center">
-            <Button variant="ghost" onClick={() => navigate("/onboarding/preview")} className="font-body h-[48px] min-h-[48px] px-4 rounded-full">
-              <ArrowLeft size={18} className="mr-1.5" /> Back
+
+          <div className="flex flex-col items-center gap-4 mt-2 w-full">
+            <Button
+              onClick={handleContinue}
+              disabled={submitting}
+              className="w-full bg-[#5500cb] hover:bg-[#4500a8] disabled:opacity-50 active:scale-[0.99] text-white py-4 rounded-2xl font-bold tracking-wider text-base transition-all shadow-lg shadow-purple-600/20 h-[56px] flex items-center justify-center uppercase border-none"
+            >
+              {submitting ? "Finalizing..." : "Generate My UID"}
             </Button>
-            <Button onClick={handleContinue} disabled={submitting}
-              className="bg-primary text-white rounded-full h-[52px] min-h-[52px] px-8 font-body font-semibold hover:bg-primary/90 disabled:opacity-50">
-              {submitting ? "Finalizing..." : "Generate My UID"} <ArrowRight size={18} className="ml-1.5" />
-            </Button>
+            <button
+              type="button"
+              onClick={handleMarkForReview}
+              className="font-bold text-xs tracking-wider transition-colors uppercase border-none bg-transparent text-[#5500cb] hover:text-[#4500a8] hover:underline"
+            >
+              {markedKeys.includes("consent") ? "UNMARK FROM REVIEW" : "MARK FOR REVIEW"}
+            </button>
           </div>
         </motion.div>
-      </div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-# MyRaaha — Incident Response Playbook
+# myRaaha — Incident Response Playbook
 
 A short, opinionated playbook. When in doubt, **contain first, investigate
 second, communicate third**.

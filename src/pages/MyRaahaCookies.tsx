@@ -36,7 +36,7 @@ const MyRaahaCookies = () => {
 
             <div id="usage" className="legal-block">
               <h2><span>02</span> How we <span>use them</span></h2>
-              <p>At MyRaaha, cookies serve a specific purpose: to scale empathy.</p>
+              <p>At myRaaha, cookies serve a specific purpose: to scale empathy.</p>
               <div className="legal-insight-box">
                 <p>"Efficiency in navigation comes from memory."</p>
               </div>
@@ -121,7 +121,7 @@ const MyRaahaCookies = () => {
           <div id="usage" className="legal-block">
             <h2><span>02</span> How we <span>use them</span></h2>
             <p>
-              At MyRaaha, cookies serve a specific purpose: to scale empathy. They allow our engine to remember which career paths you've explored so we don't repeat information, focusing instead on deeper insights.
+              At myRaaha, cookies serve a specific purpose: to scale empathy. They allow our engine to remember which career paths you've explored so we don't repeat information, focusing instead on deeper insights.
             </p>
             <div className="legal-insight-box">
               <p>"Efficiency in navigation comes from memory. Cookies help us remember your progress so you can focus on your future."</p>
@@ -163,7 +163,7 @@ const MyRaahaCookies = () => {
               <a href="/privacy" className="legal-nav-item">Privacy Policy</a>
               <a href="/terms" className="legal-nav-item">Terms of Service</a>
             </div>
-            <p>© 2026 MyRaaha</p>
+            <p>© 2026 myRaaha</p>
           </div>
         </main>
       </section>

@@ -154,7 +154,7 @@ serve(async (req) => {
       // Live web grounding
       liveContext = await gatherLiveContext(context);
 
-      systemPrompt = `You are MyRaaha's AI career roadmap architect for India (Tier 2/3/4 friendly). Build a comprehensive, hyper-personalized roadmap across 5 phases: Exploration, Learning, Practice, Connection, Opportunity.
+      systemPrompt = `You are myRaaha's AI career roadmap architect for India (Tier 2/3/4 friendly). Build a comprehensive, hyper-personalized roadmap across 5 phases: Exploration, Learning, Practice, Connection, Opportunity.
 
 Hard rules:
 - Use the LIVE_WEB_CONTEXT for real, current course names, certifications, programs and platforms. Cite the URL in step.resource_url when applicable.

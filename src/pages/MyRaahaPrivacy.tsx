@@ -26,14 +26,14 @@ const MyRaahaPrivacy = () => {
       <MobileLegal 
         badge="Privacy Policy"
         title={<>Data <span>empathy</span> & <br /> Personalized trust</>}
-        subtitle={<>At MyRaaha, privacy isn't a checkbox — it's the core of how we scale trust across Bharat's diverse career landscapes.</>}
+        subtitle={<>At myRaaha, privacy isn't a checkbox — it's the core of how we scale trust across Bharat's diverse career landscapes.</>}
         content={
           <div className="legal-editorial-content">
             <span className="last-updated-v2">Published: May 15, 2026</span>
             
             <div id="introduction" className="legal-block">
               <h2><span>01</span> Introduction <span>overview</span></h2>
-              <p>MyRaaha ("we", "us", or "our") operates the ShuttlEx platform. We believe that career guidance requires a safe space for exploration.</p>
+              <p>myRaaha ("we", "us", or "our") operates the ShuttlEx platform. We believe that career guidance requires a safe space for exploration.</p>
               <div className="legal-insight-box">
                 <p>Privacy is the bridge between clinical data and emotional intelligence.</p>
               </div>
@@ -78,7 +78,7 @@ const MyRaahaPrivacy = () => {
         }
         subtitle={
           <>
-            At MyRaaha, privacy isn't a checkbox — it's the core of how we scale trust <br /> 
+            At myRaaha, privacy isn't a checkbox — it's the core of how we scale trust <br /> 
             across Bharat's diverse career landscapes.
           </>
         }
@@ -110,7 +110,7 @@ const MyRaahaPrivacy = () => {
           <div id="introduction" className="legal-block">
             <h2><span>01</span> Introduction <span>overview</span></h2>
             <p>
-              MyRaaha ("we", "us", or "our") operates the ShuttlEx platform. We believe that career guidance requires a safe space for exploration. This policy outlines how we protect that space by handling your data with unshakeable conviction and structural clarity.
+              myRaaha ("we", "us", or "our") operates the ShuttlEx platform. We believe that career guidance requires a safe space for exploration. This policy outlines how we protect that space by handling your data with unshakeable conviction and structural clarity.
             </p>
             <div className="legal-insight-box">
               <p>Privacy is the bridge between clinical data and emotional intelligence. We don't just protect data; we protect the narrative of your future.</p>
@@ -180,7 +180,7 @@ const MyRaahaPrivacy = () => {
             </p>
             <p>
               <strong>Email:</strong> privacy@myraaha.org<br />
-              <strong>Base:</strong> MyRaaha Foundation, Bangalore.
+              <strong>Base:</strong> myRaaha Foundation, Bangalore.
             </p>
           </div>
 
@@ -189,7 +189,7 @@ const MyRaahaPrivacy = () => {
               <a href="/terms" className="legal-nav-item">Terms of Service</a>
               <a href="/cookies" className="legal-nav-item">Cookie Policy</a>
             </div>
-            <p>© 2026 MyRaaha Foundation</p>
+            <p>© 2026 myRaaha Foundation</p>
           </div>
         </main>
       </section>

@@ -36,7 +36,7 @@ serve(async (req) => {
       ];
     } else if (type === "guided_exploration") {
       messages = [
-        { role: "system", content: `You are MyRaaha's Startup Sparks exploration guide. Based on a user's answers to discovery questions, generate personalized entrepreneurial insights. Be warm, encouraging, and specific. Use Gen Z–friendly language.
+        { role: "system", content: `You are myRaaha's Startup Sparks exploration guide. Based on a user's answers to discovery questions, generate personalized entrepreneurial insights. Be warm, encouraging, and specific. Use Gen Z–friendly language.
 
 User context:
 - Name: ${data.name || "Explorer"}

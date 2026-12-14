@@ -505,7 +505,7 @@ export const journey2Questions: JourneyQuestion[] = [
   },
   {
     id: "j2q12",
-    question: "what would you want MyRaaha to help you with the most?",
+    question: "what would you want myRaaha to help you with the most?",
     type: "single",
     dimension: "motivation",
     options: [
@@ -1022,7 +1022,7 @@ export const journey5Questions: JourneyQuestion[] = [
   },
   {
     id: "j5q12",
-    question: "what do you need most from MyRaaha right now?",
+    question: "what do you need most from myRaaha right now?",
     type: "single",
     dimension: "motivation",
     options: [

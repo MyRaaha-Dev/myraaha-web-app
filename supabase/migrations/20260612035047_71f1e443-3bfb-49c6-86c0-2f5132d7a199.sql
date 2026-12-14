@@ -155,7 +155,7 @@ VALUES
   ('interests_25', 'interests', 25, 'Spark Snapshot', 'Your first interest patterns are emerging — preview your spark profile.', '✨', 'interests_spark_snapshot', 'feature_unlock', NULL, NULL, true),
   ('interests_50', 'interests', 50, 'Curated Career Cards', 'Unlock a curated Career Card deck tuned to your interests for 24 hours.', '🎴', 'curated_career_cards_24h', 'time_window', 24, NULL, true),
   ('interests_75', 'interests', 75, 'Domain Affinity Map', 'See which domains light you up the most across the world of work.', '🗺️', 'domain_affinity_map', 'feature_unlock', NULL, NULL, true),
-  ('interests_100', 'interests', 100, 'Holistic Interest Report', 'Your full interest report — usually a paid test, free on MyRaaha.', '🌟', 'holistic_interest_report', 'feature_unlock', NULL, NULL, true)
+  ('interests_100', 'interests', 100, 'Holistic Interest Report', 'Your full interest report — usually a paid test, free on myRaaha.', '🌟', 'holistic_interest_report', 'feature_unlock', NULL, NULL, true)
 ON CONFLICT (milestone_key) DO NOTHING;
 
 -- 8. Recompute trigger for user_interest_profile after each response

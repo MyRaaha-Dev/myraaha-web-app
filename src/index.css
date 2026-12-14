@@ -43,7 +43,7 @@
   }
 
   html:has(.myraaha-landing-site) {
-    font-size: 20px; /* Default reading size for MyRaaha landing site */
+    font-size: 20px; /* Default reading size for myRaaha landing site */
   }
   
   section[id], [id] {

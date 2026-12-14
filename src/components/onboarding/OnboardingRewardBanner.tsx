@@ -112,6 +112,13 @@ const OnboardingRewardBanner = ({
   const displayReward = justUnlocked || nextReward;
   const isUnlocked = !!justUnlocked;
 
+  let rewardTitle = "Unlock the Discovery Test for free";
+  if (currentProgress > 55 && currentProgress <= 85) {
+    rewardTitle = "Unlock the Psychometric Test for free";
+  } else if (currentProgress > 85) {
+    rewardTitle = "Unlock the Interests Assessment Test for free";
+  }
+
   return (
     <>
       {celebrationReward && (
@@ -128,14 +135,14 @@ const OnboardingRewardBanner = ({
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          className="mx-4 sm:mx-6 mt-3 p-4 rounded-[20px] bg-[#e9c86a] text-white shadow-sm flex items-center gap-3.5"
+          className="w-full p-4 rounded-[20px] bg-[#e2c45c] text-white shadow-sm flex items-center gap-3.5 shrink-0"
         >
           <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
-            <Gift className="text-[#e9c86a]" size={20} />
+            <Gift className="text-[#e2c45c]" size={20} />
           </div>
           <div className="flex-grow text-left">
             <h4 className="font-poppins font-bold text-sm sm:text-base text-white leading-tight">
-              Unlock the Discovery Test for free
+              {rewardTitle}
             </h4>
             <p className="font-poppins font-light text-[11px] sm:text-xs text-white/90 mt-0.5">
               Worth ₹2,999 · All yours when you finish this module!

@@ -44,7 +44,7 @@ serve(async (req) => {
     const interests = interestsRes.data || [];
     const profile = profileRes.data || {};
 
-    const systemPrompt = `You are MyRaaha's career-intelligence synthesizer. You read a user's assessment signals + interests and output a JSON personality+career conclusion.
+    const systemPrompt = `You are myRaaha's career-intelligence synthesizer. You read a user's assessment signals + interests and output a JSON personality+career conclusion.
 Return STRICT JSON ONLY in this exact shape:
 {
   "archetype": one of ["The Builder","The Strategist","The Explorer","The Connector","The Craftsperson","The Changemaker"],

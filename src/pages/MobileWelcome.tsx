@@ -96,7 +96,7 @@ const MobileWelcome = () => {
                 boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
               }}
             >
-              {/* MyRaaha "mR" SVG mark — white version */}
+              {/* myRaaha "mR" SVG mark — white version */}
               <svg
                 width="34"
                 height="34"
@@ -139,7 +139,7 @@ const MobileWelcome = () => {
                   textShadow: "0 2px 12px rgba(0,0,0,0.4)",
                 }}
               >
-                MyRaaha
+                myRaaha
               </h1>
               <p
                 style={{

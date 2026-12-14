@@ -14,7 +14,7 @@ import MyRaahaFooter from '../components/MyRaahaFooter';
 import './MyRaahaInsights.css';
 import './MyRaahaLanding.css';
 import StandardPageHero from '../components/StandardPageHero';
-import WriteForMyRaahaModal from '../components/WriteForMyRaahaModal';
+import WriteFormyRaahaModal from '../components/WriteFormyRaahaModal';
 import { insightsData } from '../data/insightsData';
 
 const MyRaahaInsights = () => {
@@ -107,7 +107,7 @@ const MyRaahaInsights = () => {
             className="btn-partner"
             style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
           >
-            <PenTool size={18} /> Write for MyRaaha
+            <PenTool size={18} /> Write for myRaaha
           </button>
         </div>
       </StandardPageHero>
@@ -177,7 +177,7 @@ const MyRaahaInsights = () => {
       <MyRaahaFooter />
 
       {/* Community Contribution Modal */}
-      <WriteForMyRaahaModal 
+      <WriteFormyRaahaModal 
         isOpen={isWriteModalOpen} 
         onClose={() => setIsWriteModalOpen(false)} 
       />

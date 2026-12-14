@@ -11,13 +11,13 @@ INSERT INTO public.reward_milestones
 VALUES
   ('discovery_33',     'discovery',    33,  'Curiosity Sparked',         'You ignited your discovery journey — preview your early signal map.',   '🔍', 'discovery_signal_preview',  'feature_unlock', NULL, NULL, true),
   ('discovery_67',     'discovery',    67,  'Pattern Forming',           'Your archetype is taking shape — unlock the pattern preview.',          '🧩', 'discovery_pattern_preview', 'feature_unlock', NULL, NULL, true),
-  ('discovery_100_v2', 'discovery',    100, 'Discovery Decoded',         'Full Discovery Report unlocked — usually paid, free on MyRaaha.',       '🌟', 'free_discovery_test',       'feature_unlock', NULL, NULL, true),
+  ('discovery_100_v2', 'discovery',    100, 'Discovery Decoded',         'Full Discovery Report unlocked — usually paid, free on myRaaha.',       '🌟', 'free_discovery_test',       'feature_unlock', NULL, NULL, true),
   ('psychometric_33',     'psychometric', 33,  'Mind Scan Begun',        'First slice of your cognitive map is live.',                            '🧠', 'psych_scan_preview',        'feature_unlock', NULL, NULL, true),
   ('psychometric_67',     'psychometric', 67,  'Cognitive Calibrated',   'Mid-depth psychometric calibration unlocked.',                          '🎯', 'psych_calibration_mid',     'feature_unlock', NULL, NULL, true),
-  ('psychometric_100_v2', 'psychometric', 100, 'Psychometric Mastered',  'Full Psychometric Report unlocked — usually paid, free on MyRaaha.',    '🏅', 'free_psychometric_test',    'feature_unlock', NULL, NULL, true),
+  ('psychometric_100_v2', 'psychometric', 100, 'Psychometric Mastered',  'Full Psychometric Report unlocked — usually paid, free on myRaaha.',    '🏅', 'free_psychometric_test',    'feature_unlock', NULL, NULL, true),
   ('interests_33',     'interests',    33,  'Spark Snapshot',            'Your first interest patterns are emerging — preview your spark profile.', '✨', 'interests_spark_snapshot',  'feature_unlock', NULL, NULL, true),
   ('interests_67',     'interests',    67,  'Domain Affinity Map',       'See which domains light you up the most across the world of work.',       '🗺️', 'domain_affinity_map',       'feature_unlock', NULL, NULL, true),
-  ('interests_100_v2', 'interests',    100, 'Holistic Interest Report',  'Your full interest report — usually a paid test, free on MyRaaha.',       '🌟', 'free_interests_assessment', 'feature_unlock', NULL, NULL, true)
+  ('interests_100_v2', 'interests',    100, 'Holistic Interest Report',  'Your full interest report — usually a paid test, free on myRaaha.',       '🌟', 'free_interests_assessment', 'feature_unlock', NULL, NULL, true)
 ON CONFLICT (milestone_key) DO UPDATE
   SET test_type        = EXCLUDED.test_type,
       milestone_percent= EXCLUDED.milestone_percent,

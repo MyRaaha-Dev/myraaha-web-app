@@ -40,7 +40,7 @@ const Logo = ({
     <span className={cn("inline-flex items-center gap-2 sm:gap-2.5 shrink-0", className)}>
       <img
         src={logo}
-        alt="MyRaaha logo"
+        alt="myRaaha logo"
         className={cn(sz.img, "object-contain shrink-0 select-none")}
         draggable={false}
       />
@@ -53,7 +53,7 @@ const Logo = ({
             wordmarkClassName,
           )}
         >
-          MyRaaha
+          myRaaha
         </span>
       )}
     </span>
@@ -61,7 +61,7 @@ const Logo = ({
 
   if (!to) return inner;
   return (
-    <Link to={to} className="inline-flex items-center shrink-0" aria-label="MyRaaha home">
+    <Link to={to} className="inline-flex items-center shrink-0" aria-label="myRaaha home">
       {inner}
     </Link>
   );

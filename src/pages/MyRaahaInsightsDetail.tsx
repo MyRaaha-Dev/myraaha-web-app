@@ -4,7 +4,7 @@ import { ArrowLeft, Clock, Calendar, ArrowRight, Check, Twitter, Linkedin, Link2
 import MyRaahaNavbar from '../components/MyRaahaNavbar';
 import MyRaahaNewsletter from '../components/MyRaahaNewsletter';
 import MyRaahaFooter from '../components/MyRaahaFooter';
-import WriteForMyRaahaModal from '../components/WriteForMyRaahaModal';
+import WriteFormyRaahaModal from '../components/WriteFormyRaahaModal';
 import { insightsData } from '../data/insightsData';
 import { supabase } from '@/integrations/supabase/client';
 import './MyRaahaInsightsDetail.css';
@@ -181,7 +181,7 @@ const MyRaahaInsightsDetail = () => {
                 className="btn-partner"
                 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', flexShrink: 0, marginTop: '0.5rem' }}
               >
-                <PenTool size={18} /> Write for MyRaaha
+                <PenTool size={18} /> Write for myRaaha
               </button>
             </div>
             
@@ -359,7 +359,7 @@ const MyRaahaInsightsDetail = () => {
       <MyRaahaFooter />
 
       {/* Community Contribution Modal */}
-      <WriteForMyRaahaModal 
+      <WriteFormyRaahaModal 
         isOpen={isWriteModalOpen} 
         onClose={() => setIsWriteModalOpen(false)} 
       />

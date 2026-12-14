@@ -470,11 +470,11 @@ const Auth = () => {
           <div className="flex flex-col items-center text-center mt-10 sm:mt-2">
             <img
               src="/myraaha-logo.png"
-              alt="MyRaaha Logo"
+              alt="myRaaha Logo"
               className="h-16 w-auto object-contain mb-1"
             />
             <span className="block text-xl font-black text-[#5500cb] tracking-tight">
-              MyRaaha
+              myRaaha
             </span>
             <span className="block text-[10px] font-bold text-gray-800 tracking-wide mt-1">
               Your Dream, <span style={{ fontStyle: "italic" }}>Reimagined</span>

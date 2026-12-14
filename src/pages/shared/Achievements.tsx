@@ -356,7 +356,7 @@ const Achievements = () => {
 
   // Share badge
   const shareBadge = (badge: any) => {
-    const text = `🏆 I just earned the "${badge.title}" badge on MyRaaha! ${badge.description} (+${badge.points} pts)`;
+    const text = `🏆 I just earned the "${badge.title}" badge on myRaaha! ${badge.description} (+${badge.points} pts)`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text);
       toast.success("Badge info copied to clipboard!");
@@ -453,7 +453,7 @@ const Achievements = () => {
               <div className="flex gap-2 justify-center">
                 <Button onClick={() => dismissCelebration(showCelebration.id)}>Awesome! 🎉</Button>
                 <Button variant="outline" onClick={() => {
-                  const text = `🎉 I just earned "${showCelebration.title}" on MyRaaha! ${showCelebration.description}`;
+                  const text = `🎉 I just earned "${showCelebration.title}" on myRaaha! ${showCelebration.description}`;
                   navigator.clipboard?.writeText(text);
                   toast.success("Copied to share!");
                 }}><Share2 size={14} /> Share</Button>

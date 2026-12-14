@@ -139,10 +139,10 @@ const VerifyEmail = () => {
         <div className="flex flex-col items-center text-center mt-6">
           <img
             src="/myraaha-logo.png"
-            alt="MyRaaha Logo"
+            alt="myRaaha Logo"
             className="h-28 w-auto object-contain mb-1"
           />
-          <h1 className="text-3xl font-black text-[#5500cb] tracking-tight">MyRaaha</h1>
+          <h1 className="text-3xl font-black text-[#5500cb] tracking-tight">myRaaha</h1>
           <p className="text-[13px] font-bold text-gray-800 tracking-wide mt-1">
             Your Dream, <span className="italic">Reimagined</span>
           </p>

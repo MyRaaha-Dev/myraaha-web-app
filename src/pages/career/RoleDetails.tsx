@@ -185,7 +185,7 @@ const RoleDetails = () => {
                 <span className="role-section-badge">The Role</span>
                 <h2 className="role-section-title" style={{ fontSize: '2.25rem' }}>About the <span>Position</span></h2>
                 <p className="role-section-subtitle" style={{ marginTop: '1rem', fontSize: '1.05rem' }}>
-                  As the {role.title} at MyRaaha, you will play an active role in shaping a tech-first, 
+                  As the {role.title} at myRaaha, you will play an active role in shaping a tech-first, 
                   AI-driven career and entrepreneurship navigation infrastructure. You will collaborate 
                   across functional domains to deliver revenue-sustained, automation-led systems that own the full journey 
                   from clarity to real-world outcomes.
@@ -237,7 +237,7 @@ const RoleDetails = () => {
                     </div>
                     <h3 className="role-form-title" style={{ color: 'var(--myraaha-blue)' }}>Application Received!</h3>
                     <p className="role-form-subtitle" style={{ marginTop: '0.5rem' }}>
-                      Thank you for applying to join the MyRaaha mission. Our team will review your credentials and get back to you shortly.
+                      Thank you for applying to join the myRaaha mission. Our team will review your credentials and get back to you shortly.
                     </p>
                   </div>
                 ) : (

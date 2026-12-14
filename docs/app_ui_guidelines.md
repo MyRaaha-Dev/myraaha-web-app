@@ -1,6 +1,6 @@
-# MyRaaha Web App — Inside UI Typography & Design Guidelines
+# myRaaha Web App — Inside UI Typography & Design Guidelines
 
-This document details the typography, layout, scale, and color rules specifically for the **in-app authenticated workspace / dashboard** of the MyRaaha application, classified by standard design system semantic tokens.
+This document details the typography, layout, scale, and color rules specifically for the **in-app authenticated workspace / dashboard** of the myRaaha application, classified by standard design system semantic tokens.
 
 ---
 

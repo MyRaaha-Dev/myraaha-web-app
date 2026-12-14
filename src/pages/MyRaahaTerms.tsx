@@ -26,24 +26,24 @@ const MyRaahaTerms = () => {
       <MobileLegal 
         badge="Terms of Service"
         title={<>A foundation of <span>clarity</span> & <br /> Mutual commitment</>}
-        subtitle={<>By using MyRaaha, you join a ecosystem built on honesty, resilience, and the shared goal of democratizing career guidance.</>}
+        subtitle={<>By using myRaaha, you join a ecosystem built on honesty, resilience, and the shared goal of democratizing career guidance.</>}
         content={
           <div className="legal-editorial-content">
             <span className="last-updated-v2">Effective: May 15, 2026</span>
             
             <div id="acceptance" className="legal-block">
               <h2><span>01</span> Acceptance of <span>terms</span></h2>
-              <p>Welcome to MyRaaha. By accessing the ShuttlEx platform, you agree to these terms. We don't believe in fine print—we believe in clear expectations.</p>
+              <p>Welcome to myRaaha. By accessing the ShuttlEx platform, you agree to these terms. We don't believe in fine print—we believe in clear expectations.</p>
             </div>
 
             <div id="usage" className="legal-block">
               <h2><span>02</span> Platform <span>use</span></h2>
-              <p>MyRaaha is a space for professional and entrepreneurial growth.</p>
+              <p>myRaaha is a space for professional and entrepreneurial growth.</p>
             </div>
 
             <div id="ip" className="legal-block">
               <h2><span>03</span> Intellectual <span>property</span></h2>
-              <p>Our frameworks are owned by MyRaaha but licensed to you for your personal journey.</p>
+              <p>Our frameworks are owned by myRaaha but licensed to you for your personal journey.</p>
             </div>
 
             <div id="content" className="legal-block">
@@ -78,7 +78,7 @@ const MyRaahaTerms = () => {
         }
         subtitle={
           <>
-            By using MyRaaha, you join a ecosystem built on honesty, resilience, and <br /> 
+            By using myRaaha, you join a ecosystem built on honesty, resilience, and <br /> 
             the shared goal of democratizing career guidance.
           </>
         }
@@ -110,14 +110,14 @@ const MyRaahaTerms = () => {
           <div id="acceptance" className="legal-block">
             <h2><span>01</span> Acceptance of <span>terms</span></h2>
             <p>
-              Welcome to MyRaaha. By accessing the ShuttlEx platform, you agree to these terms. We don't believe in fine print—we believe in clear expectations that protect our community.
+              Welcome to myRaaha. By accessing the ShuttlEx platform, you agree to these terms. We don't believe in fine print—we believe in clear expectations that protect our community.
             </p>
           </div>
 
           <div id="usage" className="legal-block">
             <h2><span>02</span> Platform <span>use</span></h2>
             <p>
-              MyRaaha is a space for professional and entrepreneurial growth. We expect users to engage with sincerity.
+              myRaaha is a space for professional and entrepreneurial growth. We expect users to engage with sincerity.
             </p>
             <div className="legal-grid">
               <div className="legal-card-v2">
@@ -136,7 +136,7 @@ const MyRaahaTerms = () => {
           <div id="ip" className="legal-block">
             <h2><span>03</span> Intellectual <span>property</span></h2>
             <p>
-              Our frameworks—from the <strong>Curiosity Compass™</strong> to the <strong>3A Intelligence Engine™</strong>—are the result of relentless structural obsession. They are owned by MyRaaha but licensed to you for your personal journey.
+              Our frameworks—from the <strong>Curiosity Compass™</strong> to the <strong>3A Intelligence Engine™</strong>—are the result of relentless structural obsession. They are owned by myRaaha but licensed to you for your personal journey.
             </p>
           </div>
 
@@ -153,7 +153,7 @@ const MyRaahaTerms = () => {
           <div id="liability" className="legal-block">
             <h2><span>05</span> Liability <span>limitations</span></h2>
             <p>
-              While our AI is sophisticated, it is a guide, not a crystal ball. MyRaaha does not guarantee specific employment outcomes but promises unshakeable support in your preparation.
+              While our AI is sophisticated, it is a guide, not a crystal ball. myRaaha does not guarantee specific employment outcomes but promises unshakeable support in your preparation.
             </p>
           </div>
 
@@ -176,7 +176,7 @@ const MyRaahaTerms = () => {
               <a href="/privacy" className="legal-nav-item">Privacy Policy</a>
               <a href="/cookies" className="legal-nav-item">Cookie Policy</a>
             </div>
-            <p>© 2026 MyRaaha Foundation</p>
+            <p>© 2026 myRaaha Foundation</p>
           </div>
         </main>
       </section>

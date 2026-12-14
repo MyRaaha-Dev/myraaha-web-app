@@ -136,7 +136,7 @@ const MyRaahaLanding = () => {
           </h1>
           <p className="hero-subtitle">
             <span className="hero-subtitle-highlight">
-              MyRaaha is here to help you avoid these scenarios
+              myRaaha is here to help you avoid these scenarios
             </span>
           </p>
           <div className="hero-btns">
@@ -145,7 +145,7 @@ const MyRaahaLanding = () => {
         <div className="hero-image-container">
           <img
             src="/myraaha_hero_v2_1778819576959.png"
-            alt="Collaboration at MyRaaha"
+            alt="Collaboration at myRaaha"
             className="hero-image"
           />
         </div>
@@ -330,7 +330,7 @@ const MyRaahaLanding = () => {
         <div className="section-header">
           <span className="section-badge">Our platform</span>
           <h2 className="beacon-title"><span className="text-black-force">The</span> <span>Platform</span></h2>
-          <p className="beacon-subtitle">We bring the power of integrated intervention for meaningful career journeys. Career success starts with <span className="text-black-force font-weight-[700]">MyRaaha360</span></p>
+          <p className="beacon-subtitle">We bring the power of integrated intervention for meaningful career journeys. Career success starts with <span className="text-black-force font-weight-[700]">myRaaha360</span></p>
         </div>
         
         <div className="beacon-grid">

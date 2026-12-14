@@ -115,7 +115,7 @@ export const careersData: CareerRoleData[] = [
     description: 'All product copy, microcopy, error states, onboarding, voice & tone consistency',
     requirements: [
       'Experience writing for product interfaces',
-      'Understanding of MyRaaha\'s tone: emotionally aware, cognitively clear, calm confidence',
+      'Understanding of myRaaha\'s tone: emotionally aware, cognitively clear, calm confidence',
       'Ability to simplify complex concepts',
       'Multilingual capability (English + Hindi minimum)'
     ],
@@ -543,7 +543,7 @@ export const careersData: CareerRoleData[] = [
     description: 'Thought leadership content, SEO, blog, social media, brand storytelling',
     requirements: [
       'Strong writing and storytelling skills',
-      'Understanding of MyRaaha\'s voice and tone',
+      'Understanding of myRaaha\'s voice and tone',
       'SEO and content distribution expertise',
       'Ability to translate complex ideas into accessible content'
     ],

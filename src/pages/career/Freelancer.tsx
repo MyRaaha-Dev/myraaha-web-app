@@ -35,7 +35,7 @@ const Freelancer = () => {
               <span className="role-section-badge">The Partnership</span>
               <h2 className="role-section-title">Why Freelance with <span>Us?</span></h2>
               <p className="role-section-subtitle">
-                We value specialized mastery. As a freelancer at MyRaaha, you'll tackle 
+                We value specialized mastery. As a freelancer at myRaaha, you'll tackle 
                 clear challenges with creative freedom and zero administrative friction. 
                 We provide the context, you provide the craft. Join our talent roster to be 
                 commissioned for specialized development, design, and content sprints.

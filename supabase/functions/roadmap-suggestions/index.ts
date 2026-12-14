@@ -170,7 +170,7 @@ serve(async (req) => {
     const jobRoles = jobRolesRes.data || [];
 
     // ─── AI generation ──────────────────────────────────────────────────────
-    const systemPrompt = `You are MyRaaha's career intelligence engine for India (Tier 2/3/4 friendly). Analyze multi-module user behavior and live web context to suggest 3-5 highly personalized career roadmaps.
+    const systemPrompt = `You are myRaaha's career intelligence engine for India (Tier 2/3/4 friendly). Analyze multi-module user behavior and live web context to suggest 3-5 highly personalized career roadmaps.
 
 Hard rules:
 - Use INR for all salary figures (convert if source is USD).

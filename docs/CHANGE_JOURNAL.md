@@ -24,7 +24,7 @@ Append-only log of MAJOR changes. Each entry: what / why / before / benefit / fi
 
 ## 2026-06-01 — Sector ingestion + landing CSS de-conflict
 
-**What.** (a) Ran the psql staging loader across Media, NGO, Real Estate, Retail, Sports, Telecom, Transport — added ~7,180 roles to `taxonomy_nodes`, bringing total to 7,946 roles across 11 hierarchy levels. (b) Removed the orphan Vite default `src/App.css` and stray `fix_*.cjs` scripts. (c) Relaxed three blanket `!important` overrides in `src/index.css` that were forcing uniform font-size on every `h1/h2/h3`, `.section-title`, and `.section-subtitle` inside `.myraaha-landing-site`, clobbering each landing page's dedicated typography in `MyRaaha*.css`.
+**What.** (a) Ran the psql staging loader across Media, NGO, Real Estate, Retail, Sports, Telecom, Transport — added ~7,180 roles to `taxonomy_nodes`, bringing total to 7,946 roles across 11 hierarchy levels. (b) Removed the orphan Vite default `src/App.css` and stray `fix_*.cjs` scripts. (c) Relaxed three blanket `!important` overrides in `src/index.css` that were forcing uniform font-size on every `h1/h2/h3`, `.section-title`, and `.section-subtitle` inside `.myraaha-landing-site`, clobbering each landing page's dedicated typography in `myRaaha*.css`.
 
 **Why.** Landing pages have per-section type hierarchies in their own CSS files. The global `font-size: 2.75rem !important` (h1-h3), `2.2rem !important` (section titles), and `1.1rem !important` (section subtitles) in `index.css @layer base` was winning the cascade and flattening that hierarchy → distorted layout.
 
@@ -94,7 +94,7 @@ CareerMap-CareerScape spec.
 - Facebook button now shows a clear "not supported" toast (Lovable Cloud doesn't natively support Facebook OAuth).
 - Improved "Forgot password" UX on /auth: clearer label, confirms reset link sent to the registered email; `/reset-password` page already handles the recovery hash.
 - Excluded `src/_archived` and orphaned `MobileLogin.tsx` from tsconfig to unblock build.
-- Restored missing supabase imports in `MyRaahaNewsletter` and `MyRaahaContact`; stubbed `FadeInView`; removed dangling `MobilePartnerships` import; fixed `.category` → `.department` on careers pages.
+- Restored missing supabase imports in `myRaahaNewsletter` and `myRaahaContact`; stubbed `FadeInView`; removed dangling `MobilePartnerships` import; fixed `.category` → `.department` on careers pages.
 
 **CareerMap data ingest (Tech & IT):**
 - Generated batched SQL from `TechIT.xlsx` (766 roles) and loaded via psql.
@@ -102,7 +102,7 @@ CareerMap-CareerScape spec.
 
 **Why:** Unblock real-time password reset, broaden sign-in options to the providers Lovable Cloud actually supports, and complete the first end-to-end vertical slice data load for the new CareerMap-CareerScape module.
 
-**Files:** `src/pages/Auth.tsx`, `tsconfig.app.json`, `src/components/MyRaahaNewsletter.tsx`, `src/pages/MyRaahaContact.tsx`, `src/components/TrustSections.tsx`, `src/pages/MyRaahaPartnerships.tsx`, `src/pages/career/{CoreTeam,Facilitator,Intern,Volunteer}.tsx`, `src/integrations/lovable/index.ts`.
+**Files:** `src/pages/Auth.tsx`, `tsconfig.app.json`, `src/components/myRaahaNewsletter.tsx`, `src/pages/myRaahaContact.tsx`, `src/components/TrustSections.tsx`, `src/pages/myRaahaPartnerships.tsx`, `src/pages/career/{CoreTeam,Facilitator,Intern,Volunteer}.tsx`, `src/integrations/lovable/index.ts`.
 
 ## 2026-06-13 — Holistic Interests Assessment + Personalization Pipeline
 
@@ -151,7 +151,7 @@ CareerMap-CareerScape spec.
 ## 2026-06-17 — Auth flow + Compass gate + Reminder popup hotfixes
 
 **What changed**
-- **Sign Up / Sign In intent preserved**: `MyRaahaNavbar` now links to `/auth?mode=signup` and `/auth?mode=signin`; `Auth.tsx` reads the `mode` param and opens the matching form instead of defaulting to login.
+- **Sign Up / Sign In intent preserved**: `myRaahaNavbar` now links to `/auth?mode=signup` and `/auth?mode=signin`; `Auth.tsx` reads the `mode` param and opens the matching form instead of defaulting to login.
 - **Email confirmation no longer asks for project access**: `signUp` `emailRedirectTo` now points to the published site (`VITE_PUBLIC_SITE_URL` or `https://myraaha.lovable.app`) with `?mode=signin&verified=1`, so the verification link opens the live app's sign-in page instead of the preview domain (which is gated behind Lovable project access).
 - **Hard Curiosity Compass gate**: `ProtectedRoute` now redirects any `/dashboard/*` route (except compass / settings / notifications / dashboard root) back to `/dashboard/curiosity-compass` until all three assessments (`assessment_completed`, `psychometric_completed`, `interests_completed`) are true. This restores the rule that no other feature unlocks before the compass is done, including after a refresh + re-login.
 - **Onboarding reminder popup now strict**: only renders when `profile.journey_responses.skipped_steps` explicitly contains a step key. If the array is empty/missing → popup never shows. Removes the "Tell us about yourself" loop for users who completed onboarding through a path that didn't write `user_type`.
@@ -161,7 +161,7 @@ CareerMap-CareerScape spec.
 
 **Files**
 - `src/pages/Auth.tsx`
-- `src/components/MyRaahaNavbar.tsx`
+- `src/components/myRaahaNavbar.tsx`
 - `src/components/ProtectedRoute.tsx`
 - `src/components/OnboardingReminderPopup.tsx`
 - `src/pages/career/CuriosityCompass.tsx`
@@ -221,7 +221,7 @@ CareerMap-CareerScape spec.
 
 **What changed**
 - CSP promoted from Report-Only to enforcing in `public/_headers`.
-- Poppins font self-hosted under `/public/fonts/poppins-{300..700}.woff2`; `MyRaahaLanding.css` `@import` replaced with local `@font-face` rules. `googleapis.com` / `gstatic.com` removed from CSP `font-src` and `style-src`.
+- Poppins font self-hosted under `/public/fonts/poppins-{300..700}.woff2`; `myRaahaLanding.css` `@import` replaced with local `@font-face` rules. `googleapis.com` / `gstatic.com` removed from CSP `font-src` and `style-src`.
 - `ResetPassword.tsx` now calls `supabase.auth.signOut({ scope: "global" })` after `updateUser({ password })` and redirects to `/auth` — forces re-login on every device after a password change.
 - New `AdminMfaPanel` component renders ONLY for users with `admin` role in `user_roles`; provides TOTP enrol/verify/unenroll. Mounted at the bottom of `/settings` — invisible to non-admins, no UX impact.
 - New `public.rate_limit_log` table + `public.record_rate_limit_hit(identity, endpoint, window_seconds)` RPC, service-role only. Foundation for per-IP/per-user throttling; no edge-function behavior changed yet.
@@ -236,5 +236,5 @@ Completes all approved items from `.lovable/plan.md` §2 except (a) httpOnly-coo
 - After: CSP enforcing same-origin only, no third-party font/style host, global sign-out on password change, admin MFA available, rate-limit table ready, HIBP active.
 
 **Files**
-- edited: `public/_headers`, `src/pages/MyRaahaLanding.css`, `src/pages/ResetPassword.tsx`, `src/pages/shared/Settings.tsx`
+- edited: `public/_headers`, `src/pages/myRaahaLanding.css`, `src/pages/ResetPassword.tsx`, `src/pages/shared/Settings.tsx`
 - created: `public/fonts/poppins-{300,400,500,600,700}.woff2`, `src/components/security/AdminMfaPanel.tsx`, migration for `rate_limit_log` + `record_rate_limit_hit`

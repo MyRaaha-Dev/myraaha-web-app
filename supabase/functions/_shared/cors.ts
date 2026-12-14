@@ -1,4 +1,4 @@
-// Shared CORS allow-list for MyRaaha edge functions.
+// Shared CORS allow-list for myRaaha edge functions.
 // Additive: existing functions can opt in by importing buildCorsHeaders(req)
 // instead of declaring a wildcard corsHeaders block.
 

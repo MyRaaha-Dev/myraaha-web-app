@@ -71,7 +71,7 @@ const UIDRevealCard = ({ fullName, uid, rewards = [], onContinue, onBack }: UIDR
               You’re all set, {firstName}!
             </h1>
             <p className="text-gray-600 text-sm font-medium leading-relaxed">
-              Your MyRaaha identity is ready.
+              Your myRaaha identity is ready.
             </p>
           </div>
 
@@ -107,7 +107,7 @@ const UIDRevealCard = ({ fullName, uid, rewards = [], onContinue, onBack }: UIDR
             <div className="flex items-start gap-3 p-4 rounded-2xl bg-black/10 text-white/90">
               <Eye size={18} className="shrink-0 mt-0.5" />
               <p className="text-xs font-medium leading-relaxed">
-                This is all anyone in MyRaaha sees. Your email, phone, date of birth and location stay private, encrypted in the background.
+                This is all anyone in myRaaha sees. Your email, phone, date of birth and location stay private, encrypted in the background.
               </p>
             </div>
 
